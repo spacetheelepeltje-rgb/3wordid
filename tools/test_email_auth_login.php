@@ -80,6 +80,13 @@ foreach (['main' => $main, 'bumperchat' => $bc] as $name => $src) {
 }
 
 $auth = file_get_contents($root . '/php/email_auth.php');
+$google_block = '';
+if (preg_match('/if \(empty\(\$user\[.password_hash.\]\)\) \{(.*?)\n    \}/s', $auth, $m)) {
+    $google_block = $m[1];
+}
+expect('Google-only email login can still show elogin.google_account', strpos($google_block, "'elogin.google_account'") !== false && strpos($google_block, '$plain_email !==') !== false, true);
+expect('Google-only plate/3WordID path returns the generic fail', strpos($google_block, 'return $fail;') !== false, true);
+
 expect('login uses password_verify on the existing hash', strpos($auth, 'password_verify($password, $user[\'password_hash\'])') !== false, true);
 expect('wrong password uses the same generic fail as an unknown identifier', strpos($auth, 'return $fail;') !== false && strpos($auth, 'password_verify') !== false, true);
 expect('no IP stored on this login path', preg_match('/\$_SERVER\[.REMOTE_ADDR.\]/', $auth) !== 1, true);

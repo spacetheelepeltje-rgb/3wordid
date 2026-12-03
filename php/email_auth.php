@@ -295,7 +295,9 @@ function email_auth_find_email_user_id($conn, string $email): int
 /**
  * Check identifier + password. The identifier may be an email, a 3WordID or a
  * licence plate. $country is optional and only used for plates.
- * Errors: elogin.invalid, elogin.google_account (account made with Google).
+ * Errors: elogin.invalid; elogin.google_account only when the identifier was an
+ * email and the account has no password (existing email-login behaviour).
+ * A plate or 3WordID never uses that message, so it cannot confirm the identifier is registered.
  * On success, 'email' is the plaintext address when the identifier was an email
  * (so the session can store it); otherwise it is left empty.
  */
@@ -347,7 +349,13 @@ function email_auth_login($conn, string $identifier, string $password, string $c
         return $fail;
     }
     if (empty($user['password_hash'])) {
-        return ['user_id' => 0, 'error' => 'elogin.google_account', 'email' => ''];
+        // Email login may say this is a Google account (existing behaviour).
+        // A plate or 3WordID must not confirm that the identifier is registered.
+        if ($plain_email !== '') {
+            return ['user_id' => 0, 'error' => 'elogin.google_account', 'email' => ''];
+        }
+        email_auth_dummy_verify($password);
+        return $fail;
     }
     if (!password_verify($password, $user['password_hash'])) {
         return $fail;
