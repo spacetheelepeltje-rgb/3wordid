@@ -157,7 +157,7 @@
         padding: 12px 8px;
       }
       .search-bar::placeholder { color: #9aa3b5; }
-      #submitBtn {
+      #submitBtn, #bcHomeLogin {
         background: var(--navy);
         color: #fff;
         border: 0;
@@ -166,6 +166,11 @@
         font-weight: 650;
         cursor: pointer;
         font-family: inherit;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
       }
       .search-hints {
         margin-top: 14px;
@@ -276,5 +281,5 @@
         .cards { grid-template-columns: 1fr; }
         .hero { padding-top: 36px; }
         .search-shell { flex-wrap: wrap; }
-        #submitBtn { width: 100%; }
+        #submitBtn, #bcHomeLogin { width: 100%; }
       }

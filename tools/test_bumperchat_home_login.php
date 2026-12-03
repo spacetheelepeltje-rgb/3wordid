@@ -60,14 +60,12 @@ expect('save helper never receives a password argument name as the cookie value 
 expect('helpers do not mention password as a stored cookie', preg_match('/setcookie\\([^\\n]*password/i', $src) !== 1, true);
 
 $index = file_get_contents($root . '/bumperchat/index.php');
-expect('homepage posts to the existing login handler', strpos($index, 'action="login.php"') !== false, true);
-expect('homepage login goes to chat, not back to the homepage', strpos($index, 'name="next" value="chat.php"') !== false, true);
-expect('homepage has a Log in control', strpos($index, 'bc.home_login') !== false, true);
-expect('homepage prefills from the identifier cookie', strpos($index, 'bumperchat_ident_cookie_read()') !== false, true);
-expect('homepage has Not you / forget link helper', strpos($index, 'bumperchat_ident_forget_href') !== false, true);
-expect('homepage remember-identifier defaults on', preg_match('/name="remember_identifier" value="1" checked/', $index) === 1, true);
-expect('signed-in slot links to chat and logout', strpos($index, 'href="chat.php"') !== false && strpos($index, 'href="logout.php"') !== false, true);
-expect('identifier is escaped for display', strpos($index, 'bc_e($home_ident)') !== false, true);
+expect('homepage Log in is a plain link to the login page', strpos($index, 'id="bcHomeLogin"') !== false && strpos($index, "href=\"login.php?next=<?php echo rawurlencode('chat.php'); ?>\"") !== false, true);
+expect('homepage Log in sits in the same search-shell as Send a message', strpos($index, 'id="submitBtn"') !== false && strpos($index, 'id="bcHomeLogin"') !== false && strpos($index, '<details') === false, true);
+expect('homepage has no login form or modal script', strpos($index, 'action="login.php"') === false && strpos($index, 'bc-home-login-panel') === false && strpos($index, 'bcHomeLoginPanel') === false, true);
+expect('homepage Log in reuses the Send a message button CSS', strpos(file_get_contents($root . '/css/newstyle.css'), '#submitBtn, #bcHomeLogin') !== false, true);
+expect('no separate modal login CSS', strpos(file_get_contents($root . '/css/bumperchat.css'), 'bc-home-login-panel') === false, true);
+expect('signed-in slot is in the search-shell and links to chat and logout', strpos($index, 'bc-home-signedin') !== false && strpos($index, 'href="chat.php"') !== false && strpos($index, 'href="logout.php"') !== false, true);
 
 $login = file_get_contents($root . '/bumperchat/login.php');
 expect('login saves cookie only after a successful user_id', strpos($login, "if (\$result['user_id'] > 0)") !== false && strpos($login, 'bumperchat_ident_cookie_save($id_value)') !== false, true);
