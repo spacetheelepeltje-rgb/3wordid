@@ -119,6 +119,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </form>
 
         <p class="hint">
+            <?php echo t_raw('elogin.forgot'); ?><br>
             <?php echo t_raw('elogin.hint1'); ?><br>
             <?php echo t_raw('login.use_google'); ?>
         </p>
