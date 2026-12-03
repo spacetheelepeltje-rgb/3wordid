@@ -332,6 +332,173 @@ function bumperchat_header($user): string
     return $out . '</div></header>';
 }
 
+/**
+ * Last successfully used Bumperchat sign-in identifier (email, 3WordID or
+ * plate). Stored only when the visitor ticks "remember this sign-in name".
+ * Never a password or other secret. Path is scoped to Bumperchat.
+ */
+function bumperchat_ident_cookie_name(): string
+{
+    return 'BCIDENT';
+}
+
+function bumperchat_ident_cookie_path(): string
+{
+    $script = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? '/bumperchat/index.php'));
+    if (preg_match('#^(.*?)/bumperchat(?:/[^/]*)?$#', $script, $m)) {
+        return ($m[1] === '' ? '' : $m[1]) . '/bumperchat';
+    }
+    $dir = dirname($script);
+    if ($dir === '/' || $dir === '.' || $dir === '\\') {
+        return '/';
+    }
+    return $dir;
+}
+
+function bumperchat_ident_clean(string $raw): string
+{
+    $raw = trim($raw);
+    if ($raw === '' || strpbrk($raw, "\r\n") !== false) {
+        return '';
+    }
+    $raw = preg_replace('/[\x00-\x1F\x7F]+/', '', $raw) ?? '';
+    $raw = trim($raw);
+    if ($raw === '') {
+        return '';
+    }
+    if (strlen($raw) > 255) {
+        $raw = function_exists('mb_substr') ? mb_substr($raw, 0, 255) : substr($raw, 0, 255);
+    }
+    return $raw;
+}
+
+function bumperchat_ident_cookie_options(int $expires): array
+{
+    $secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || ((int) ($_SERVER['SERVER_PORT'] ?? 0) === 443)
+        || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
+    return [
+        'expires'  => $expires,
+        'path'     => bumperchat_ident_cookie_path(),
+        'secure'   => $secure,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ];
+}
+
+function bumperchat_ident_cookie_read(): string
+{
+    return bumperchat_ident_clean((string) ($_COOKIE[bumperchat_ident_cookie_name()] ?? ''));
+}
+
+function bumperchat_ident_cookie_save(string $identifier): void
+{
+    $value = bumperchat_ident_clean($identifier);
+    if ($value === '' || PHP_SAPI === 'cli' || headers_sent()) {
+        return;
+    }
+    $name = bumperchat_ident_cookie_name();
+    setcookie($name, $value, bumperchat_ident_cookie_options(time() + (365 * 86400)));
+    $_COOKIE[$name] = $value;
+}
+
+function bumperchat_ident_cookie_clear(): void
+{
+    $name = bumperchat_ident_cookie_name();
+    unset($_COOKIE[$name]);
+    if (PHP_SAPI === 'cli' || headers_sent()) {
+        return;
+    }
+    setcookie($name, '', bumperchat_ident_cookie_options(time() - 3600));
+}
+
+/** True when the visitor asked to drop the saved sign-in name (CSRF required). */
+function bumperchat_ident_forget_requested(): bool
+{
+    $token = '';
+    if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && !empty($_POST['forget_identifier'])) {
+        $token = (string) ($_POST['csrf_token'] ?? '');
+    } elseif (isset($_GET['forget_identifier'])) {
+        $token = (string) ($_GET['csrf_token'] ?? '');
+    } else {
+        return false;
+    }
+    $session = (string) ($_SESSION['csrf_token'] ?? '');
+    return $session !== '' && $token !== '' && hash_equals($session, $token);
+}
+
+/**
+ * If the visitor asked to forget the saved identifier, clear it and reload
+ * the current Bumperchat page (without the query string).
+ */
+function bumperchat_ident_handle_forget(): void
+{
+    if (!bumperchat_ident_forget_requested()) {
+        return;
+    }
+    bumperchat_ident_cookie_clear();
+    if (PHP_SAPI === 'cli' || headers_sent()) {
+        return;
+    }
+    $self = basename((string) ($_SERVER['SCRIPT_NAME'] ?? 'index.php'));
+    if (!preg_match('/^[a-z0-9_]+\.php$/', $self)) {
+        $self = 'index.php';
+    }
+    header('Location: ' . $self, true, 303);
+    exit;
+}
+
+/** "Not you?" link that clears BCIDENT and returns to this page. */
+function bumperchat_ident_forget_href(string $page = ''): string
+{
+    if ($page === '') {
+        $page = basename((string) ($_SERVER['SCRIPT_NAME'] ?? 'index.php'));
+    }
+    if (!preg_match('/^[a-z0-9_]+\.php$/', $page)) {
+        $page = 'index.php';
+    }
+    $token = (string) ($_SESSION['csrf_token'] ?? '');
+    return $page . '?forget_identifier=1&csrf_token=' . rawurlencode($token);
+}
+
+/** Account label next to the homepage search box: name, plate, or both. */
+function bumperchat_home_signed_in_text($user): string
+{
+    $name = '';
+    if (function_exists('account_holder_name')) {
+        $name = trim((string) account_holder_name($user));
+    } elseif (is_array($user)) {
+        $name = trim((string) ($user['full_name'] ?? ''));
+        if ($name === '') {
+            $name = trim(trim((string) ($user['first_name'] ?? '')) . ' ' . trim((string) ($user['last_name'] ?? '')));
+        }
+    }
+    $plate = '';
+    if (is_array($user) && (int) ($user['id'] ?? 0) > 0 && function_exists('db_3wordid_list')) {
+        try {
+            $rows = db_3wordid_list((int) $user['id']);
+            if (is_array($rows)) {
+                foreach ($rows as $r) {
+                    if (!bumperchat_is_plate_row($r)) {
+                        continue;
+                    }
+                    $words = trim((string) ($r['threeword'] ?? ''));
+                    if ($words !== '') {
+                        $plate = strtoupper($words);
+                        break;
+                    }
+                }
+            }
+        } catch (Throwable $e) {
+            $plate = '';
+        }
+    }
+    if ($name !== '' && $plate !== '') {
+        return $name . ' · ' . $plate;
+    }
+    return $name !== '' ? $name : $plate;
+}
+
 /** Footer links of every Bumperchat page: terms and help. Both stay in Bumperchat context (no link to the main homepage). */
 function bumperchat_footer_links(): string
 {

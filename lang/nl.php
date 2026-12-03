@@ -29,7 +29,7 @@ return [
 
     // ---- cookie
     'cookie.aria' => 'Cookiekeuze',
-    'cookie.text' => 'Mogen we Google Analytics gebruiken om bezoeken te tellen? Dat plaatst cookies (_ga) en stuurt je IP-adres en browsergegevens naar Google. Dat doen we alleen als je op Accepteren klikt. Voor inloggen gebruiken we alleen één noodzakelijke sessiecookie.',
+    'cookie.text' => 'Mogen we Google Analytics gebruiken om bezoeken te tellen? Dat plaatst cookies (_ga) en stuurt je IP-adres en browsergegevens naar Google. Dat doen we alleen als je op Accepteren klikt. Voor inloggen gebruiken we een noodzakelijke sessiecookie (3WIDSESS). Als je “Onthoud dit e-mailadres, deze 3WordID of dit kenteken op dit apparaat” aanvinkt, slaan we die inlognaam ongeveer een jaar op in een first-party cookie (BCIDENT) om het veld de volgende keer vooraf in te vullen — nooit je wachtwoord. Je wist die cookie met “Ben jij dit niet?”.',
     'cookie.more' => 'Meer over je gegevens',
     'cookie.reject' => 'Weigeren',
     'cookie.accept' => 'Accepteren',
@@ -121,7 +121,7 @@ return [
     'terms.s10_h' => '10. Gegevens',
     'terms.s10_p1' => 'Om de opzoektool te laten werken mag de Beheerder gegevens opslaan die via Google-inloggen worden aangeleverd en gegevens die je zelf invoert: naam, avatar-URL, je e-mailadres, een optioneel mobiel nummer, 3WordID’s, mededelingen en berichten. Je e-mailadres en, als je dat doorgeeft, je mobiele nummer worden versleuteld opgeslagen. Een aparte, versleutelde zoekwaarde van het e-mailadres wordt gebruikt om je te herkennen als je inlogt. We gebruiken het e-mailadres en nummer om je account te laten werken en om te sturen wat je aanvraagt, inclusief meldingen die je hebt gevraagd. Als je een Bumperchat-kenteken claimt, mag je ook een mobiel nummer en SMS-toestemming geven; dat nummer wordt versleuteld bewaard en alleen gebruikt om je te berichten over berichten naar dat kenteken (zie artikel 15). Gegevens worden alleen met derden gedeeld als de Beheerder daartoe wettelijk verplicht is, of voor zover nodig om de dienst te hosten en te verwerken (waaronder Mollie, als je betaalt). Er kunnen van tijd tot tijd opnieuw aparte toestemmingsschermen verschijnen. Beschouw 3WordID niet als een vertrouwelijk archief. Je profielfoto wordt alleen in chats getoond als je dat per 3WordID aanzet, en dan alleen aan ingelogde leden met wie je via die 3WordID chat; bezoekers die niet zijn ingelogd zien hem nooit.',
     'terms.s10_p2' => 'Berichten, IP-adressen en accountgegevens worden vastgelegd en bewaard, ook nadat een account is gedeactiveerd, zodat we kunnen reageren op rechtmatige verzoeken van politie en justitie. Dit geldt ook voor berichten die door mensen zonder account via de openbare chat worden verstuurd: het bericht wordt getoond aan de eigenaar van de 3WordID, en het bericht en het IP-adres van de afzender worden opgeslagen en bewaard.',
-    'terms.s10_p3' => 'Cookies: voor inloggen gebruiken we één strikt noodzakelijke sessiecookie (3WIDSESS). Google Analytics, dat _ga-cookies plaatst en je IP-adres en browsergegevens naar Google stuurt, wordt alleen geladen als je in de cookiebanner op Accepteren klikt. <a href="#cookie-settings">Wijzig je cookiekeuze</a>.',
+    'terms.s10_p3' => 'Cookies: voor inloggen gebruiken we één strikt noodzakelijke sessiecookie (3WIDSESS). Als je “Onthoud dit e-mailadres, deze 3WordID of dit kenteken op dit apparaat” aanvinkt, slaat een first-party cookie (BCIDENT) het e-mailadres, de 3WordID of het kenteken waarmee je inlogde ongeveer een jaar op, zodat het inlogveld vooraf ingevuld kan worden; je wachtwoord wordt nooit opgeslagen. Je wist die cookie met “Ben jij dit niet?”. Google Analytics, dat _ga-cookies plaatst en je IP-adres en browsergegevens naar Google stuurt, wordt alleen geladen als je in de cookiebanner op Accepteren klikt. <a href="#cookie-settings">Wijzig je cookiekeuze</a>.',
     'terms.s10_p4' => 'Als je bij registratie of betaling een optionele resellercode invult of via een link meeneemt, kunnen we die bij je account en betalingen bewaren (en 30 dagen onthouden in een first-party cookie) om de doorverwijzing aan die reseller toe te schrijven.',
     'terms.s11_h' => '11. Beperking van aansprakelijkheid',
     'terms.s11_p1' => 'Voor zover wettelijk toegestaan zijn de Beheerder en zijn eigenaren, helpers, hostingpartijen en leveranciers niet aansprakelijk voor enige indirecte, incidentele, bijzondere, gevolg-, voorbeeldige of bestraffende schade, of voor gederfde winst, verlies van gegevens, verlies van goodwill, vervangende diensten of bedrijfsonderbreking, ongeacht of dit op overeenkomst, onrechtmatige daad of anderszins berust.',
@@ -953,6 +953,9 @@ De URL, mededeling en chat van deze woorden worden verwijderd. Dit kan niet onge
     'bc.reg_terms' => 'Met een account of het claimen van een kenteken ga je akkoord met de <a href="../terms.php?from=bumperchat#bumperchat">voorwaarden</a>, inclusief de gratis proefmaand en daarna de eenmalige jaarlijkse iDEAL-betaling. Een mobiel nummer voor SMS is optioneel.',
     'bc.login_h' => 'Heb je al een account? Log in',
     'bc.login_p' => 'Gebruik het e-mailadres, de 3WordID of het kenteken van je account, en hetzelfde wachtwoord.',
+    'bc.home_login' => 'Inloggen',
+    'bc.remember_ident' => 'Onthoud dit e-mailadres, deze 3WordID of dit kenteken op dit apparaat',
+    'bc.forget_ident' => 'Ben jij dit niet?',
     'bc.back_formats' => '← Hoe maak je van een kenteken drie woorden',
     'bc.chat_title' => 'Mijn chats · Bumperchat.com',
     'bc.chat_h1' => 'Mijn chats',

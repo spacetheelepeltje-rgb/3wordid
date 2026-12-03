@@ -29,7 +29,7 @@ return [
 
     // ---- cookie
     'cookie.aria' => 'Cookie choice',
-    'cookie.text' => 'May we use Google Analytics to count visits? It sets cookies (_ga) and sends your IP address and browser details to Google. We only do this if you click Accept. Logging in only uses one necessary session cookie.',
+    'cookie.text' => 'May we use Google Analytics to count visits? It sets cookies (_ga) and sends your IP address and browser details to Google. We only do this if you click Accept. Logging in uses a necessary session cookie (3WIDSESS). If you tick “Remember this email, 3WordID or plate on this device”, a first-party cookie (BCIDENT) stores that sign-in name for about a year so we can prefill it next time — never your password. You can clear it with “Not you?”.',
     'cookie.more' => 'More about your data',
     'cookie.reject' => 'Reject',
     'cookie.accept' => 'Accept',
@@ -121,7 +121,7 @@ return [
     'terms.s10_h' => '10. Data',
     'terms.s10_p1' => 'To run the lookup tool the Operator may store data supplied by Google sign-in and data you submit: name, avatar URL, your email address, an optional mobile number, 3WordIDs, notifications, and messages. Your email address and, if you give one, your mobile number are stored encrypted. A separate keyed hash of the email is used to recognise you when you log in. We use the email and number to run your account and to send what you request, including notifications you have asked for. If you claim a Bumperchat plate you may also give a mobile number and SMS consent; that number is stored encrypted and used only to notify you about messages to that plate (see section 15). Data is shared with third parties only if the Operator is legally required to do so, or as needed to host and process the service (including Mollie, when you pay). Separate consent screens may appear again from time to time. Do not treat 3WordID as a confidential archive. Your profile photo is shown in chats only if you turn it on for a 3WordID, and then only to logged-in members you chat with through that 3WordID; visitors who are not logged in never see it.',
     'terms.s10_p2' => 'Messages, IP addresses and account data are logged and kept, also after an account is deactivated, so we can respond to lawful requests from law enforcement. This also applies to messages sent through the public chat by people without an account: the message is shown to the owner of the 3WordID, and the message and the sender\'s IP address are stored and kept.',
-    'terms.s10_p3' => 'Cookies: logging in uses one strictly necessary session cookie (3WIDSESS). Google Analytics, which sets _ga cookies and sends your IP address and browser details to Google, is only loaded if you click Accept in the cookie banner. <a href="#cookie-settings">Change your cookie choice</a>.',
+    'terms.s10_p3' => 'Cookies: logging in uses one strictly necessary session cookie (3WIDSESS). If you tick “Remember this email, 3WordID or plate on this device”, a first-party cookie (BCIDENT) stores the email, 3WordID or licence plate you signed in with for about a year so the sign-in form can be prefilled; it never stores your password. You can clear it with “Not you?”. Google Analytics, which sets _ga cookies and sends your IP address and browser details to Google, is only loaded if you click Accept in the cookie banner. <a href="#cookie-settings">Change your cookie choice</a>.',
     'terms.s10_p4' => 'If you enter or follow an optional reseller code when you register or pay, we may store it with your account and payments (and remember it in a first-party cookie for 30 days) to attribute the referral to that reseller.',
     'terms.s11_h' => '11. Limitation of liability',
     'terms.s11_p1' => 'To the maximum extent permitted by law, the Operator and its owners, helpers, hosts, and suppliers are not liable for any indirect, incidental, special, consequential, exemplary, or punitive loss, or for lost profits, lost data, lost goodwill, substitute services, or business interruption, whether in contract, tort, or otherwise.',
@@ -953,6 +953,9 @@ The URL, notification, and chat for these words will be removed. This cannot be 
     'bc.reg_terms' => 'By creating an account or claiming a plate you accept the <a href="../terms.php?from=bumperchat#bumperchat">terms</a>, including the one-month free trial and the yearly one-off iDEAL payment after that. A mobile number for SMS is optional.',
     'bc.login_h' => 'Already have an account? Log in',
     'bc.login_p' => 'Use the email, 3WordID or licence plate of your account, and the same password.',
+    'bc.home_login' => 'Log in',
+    'bc.remember_ident' => 'Remember this email, 3WordID or plate on this device',
+    'bc.forget_ident' => 'Not you?',
     'bc.back_formats' => '← How to turn a plate into three words',
     'bc.chat_title' => 'My chats · Bumperchat.com',
     'bc.chat_h1' => 'My chats',
