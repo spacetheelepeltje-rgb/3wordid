@@ -162,15 +162,22 @@
         color: #fff;
         border: 0;
         border-radius: 10px;
-        padding: 12px 18px;
+        padding: 0 18px;
+        height: 44px;
+        margin: 0;
+        font: inherit;
+        font-size: 16px;
         font-weight: 650;
+        line-height: 1.2;
         cursor: pointer;
-        font-family: inherit;
         text-decoration: none;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         box-sizing: border-box;
+        white-space: nowrap;
+        -webkit-appearance: none;
+        appearance: none;
       }
       .search-hints {
         margin-top: 14px;

@@ -63,7 +63,16 @@ $index = file_get_contents($root . '/bumperchat/index.php');
 expect('homepage Log in is a plain link to the login page', strpos($index, 'id="bcHomeLogin"') !== false && strpos($index, "href=\"login.php?next=<?php echo rawurlencode('chat.php'); ?>\"") !== false, true);
 expect('homepage Log in sits in the same search-shell as Send a message', strpos($index, 'id="submitBtn"') !== false && strpos($index, 'id="bcHomeLogin"') !== false && strpos($index, '<details') === false, true);
 expect('homepage has no login form or modal script', strpos($index, 'action="login.php"') === false && strpos($index, 'bc-home-login-panel') === false && strpos($index, 'bcHomeLoginPanel') === false, true);
-expect('homepage Log in reuses the Send a message button CSS', strpos(file_get_contents($root . '/css/newstyle.css'), '#submitBtn, #bcHomeLogin') !== false, true);
+$css = file_get_contents($root . '/css/newstyle.css');
+expect('homepage Log in reuses the Send a message button CSS', strpos($css, '#submitBtn, #bcHomeLogin') !== false, true);
+$shared = '';
+if (preg_match('/#submitBtn, #bcHomeLogin \{([^}]+)\}/s', $css, $m)) {
+    $shared = $m[1];
+}
+expect('shared rule sets the same font-size', strpos($shared, 'font-size: 16px') !== false, true);
+expect('shared rule sets the same line-height', strpos($shared, 'line-height: 1.2') !== false, true);
+expect('shared rule sets the same height', strpos($shared, 'height: 44px') !== false, true);
+expect('shared rule resets button UA font and margin', strpos($shared, 'font: inherit') !== false && strpos($shared, 'margin: 0') !== false, true);
 expect('no separate modal login CSS', strpos(file_get_contents($root . '/css/bumperchat.css'), 'bc-home-login-panel') === false, true);
 expect('signed-in slot is in the search-shell and links to chat and logout', strpos($index, 'bc-home-signedin') !== false && strpos($index, 'href="chat.php"') !== false && strpos($index, 'href="logout.php"') !== false, true);
 
