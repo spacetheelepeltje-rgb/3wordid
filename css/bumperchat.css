@@ -239,3 +239,84 @@
 .bc-help { max-width: 760px; }
 .bc-help section { scroll-margin-top: 80px; }
 .bc-help .bc-p { line-height: 1.6; color: var(--slate); }
+
+/* Homepage: Log in (or signed-in name) next to the plate/search box */
+.bc-home-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  max-width: 980px;
+  margin: 0 auto;
+}
+.bc-home-row #searchform {
+  flex: 1 1 280px;
+  max-width: 720px;
+  min-width: 0;
+}
+.bc-home-auth {
+  flex: 0 1 280px;
+  min-width: min(100%, 220px);
+}
+.bc-home-login { position: relative; }
+.bc-home-login-btn {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  width: auto;
+  min-height: 48px;
+  padding: 12px 18px;
+}
+.bc-home-login-btn::-webkit-details-marker { display: none; }
+.bc-home-login-btn::marker { content: ""; }
+.bc-home-login-panel {
+  margin-top: 10px;
+  background: #fff;
+  border: 1px solid #eceae4;
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  padding: 14px;
+  text-align: left;
+}
+@media (min-width: 801px) {
+  .bc-home-login-panel {
+    position: absolute;
+    right: 0;
+    top: 100%;
+    z-index: 15;
+    width: min(320px, 86vw);
+    margin-top: 8px;
+  }
+}
+.bc-home-forget { margin: -6px 0 10px; font-size: 13px; }
+.bc-home-forget a { color: var(--navy); }
+.bc-home-signedin {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px;
+  min-height: 56px;
+  padding: 8px 4px;
+  text-align: left;
+}
+.bc-home-who {
+  color: var(--navy);
+  font-weight: 650;
+  text-decoration: none;
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bc-home-who:hover { text-decoration: underline; }
+.bc-home-logout { color: var(--slate); font-size: 13px; text-decoration: none; }
+.bc-home-logout:hover { color: var(--navy); }
+@media (max-width: 800px) {
+  .bc-home-auth { flex: 1 1 100%; }
+  .bc-home-login-btn { width: 100%; }
+  .bc-home-signedin { align-items: center; text-align: center; }
+}

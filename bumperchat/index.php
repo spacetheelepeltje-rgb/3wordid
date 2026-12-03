@@ -5,12 +5,14 @@
 
 require_once __DIR__ . '/../php/functions.php';
 require_once __DIR__ . '/../login/config.php';
+require_once __DIR__ . '/../php/email_auth.php';
 
 $user = current_user_from_session($conn);
 
 if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
+bumperchat_ident_handle_forget();
 
 $formats = bumperchat_formats();
 $countries = $formats['countries'];
@@ -33,7 +35,7 @@ function bc_e($s): string { return htmlspecialchars((string) $s, ENT_QUOTES, 'UT
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <link rel="stylesheet" href="../css/newstyle.css">
     <link rel="stylesheet" href="../css/home.css?v=2">
-    <link rel="stylesheet" href="../css/bumperchat.css?v=10">
+    <link rel="stylesheet" href="../css/bumperchat.css?v=11">
 </head>
 <body class="bc-body">
     <?php echo bumperchat_header($user); ?>
@@ -45,6 +47,7 @@ function bc_e($s): string { return htmlspecialchars((string) $s, ENT_QUOTES, 'UT
             <p class="subhead"><?php echo t('bc.subhead'); ?></p>
             <div class="helper-note" id="helperText"><?php echo t('bc.helper'); ?></div>
 
+            <div class="bc-home-row">
             <form id="searchform" name="searchform" action="../3wid_forward.php" method="POST">
                 <div class="search-shell">
                     <div class="lock" id="searchLock" aria-hidden="true">
@@ -62,6 +65,40 @@ function bc_e($s): string { return htmlspecialchars((string) $s, ENT_QUOTES, 'UT
                 <input type="hidden" name="from" value="bumperchat">
                 <input type="hidden" name="csrf_token" value="<?php echo bc_e($_SESSION['csrf_token']); ?>">
             </form>
+            <?php if ($user): ?>
+                <?php $who = bumperchat_home_signed_in_text($user); ?>
+                <div class="bc-home-auth bc-home-signedin">
+                    <a class="bc-home-who" href="chat.php"><?php echo $who !== '' ? bc_e($who) : t('bc.my_chats'); ?></a>
+                    <a class="bc-home-logout" href="logout.php"><?php echo t('bc.logout'); ?></a>
+                </div>
+            <?php else:
+                $home_ident = bumperchat_ident_cookie_read();
+                $home_country = $default_country;
+            ?>
+                <details class="bc-home-auth bc-home-login" id="bcHomeLogin">
+                    <summary class="btn btn-primary bc-home-login-btn"><?php echo t('bc.home_login'); ?></summary>
+                    <form class="bc-home-login-panel" method="post" action="login.php" autocomplete="on">
+                        <label class="bc-label" for="bc_home_identifier"><?php echo t('login.identifier'); ?></label>
+                        <input id="bc_home_identifier" name="identifier" class="bc-input" type="text" required maxlength="255" placeholder="<?php echo bc_e(t('elogin.identifier_ph')); ?>" autocomplete="username" autocapitalize="off" spellcheck="false" value="<?php echo bc_e($home_ident); ?>">
+                        <?php if ($home_ident !== ''): ?>
+                            <p class="bc-home-forget"><a href="<?php echo bc_e(bumperchat_ident_forget_href('index.php')); ?>"><?php echo t('bc.forget_ident'); ?></a></p>
+                        <?php endif; ?>
+                        <label class="bc-label" for="bc_home_country"><?php echo t('elogin.country'); ?></label>
+                        <?php echo function_exists('email_auth_country_select') ? email_auth_country_select($home_country, 'bc_home_country', 'bc-input') : ''; ?>
+                        <label class="bc-label" for="bc_home_password"><?php echo t('login.password'); ?></label>
+                        <input id="bc_home_password" name="password" class="bc-input" type="password" required autocomplete="current-password" placeholder="<?php echo bc_e(t('elogin.password_ph')); ?>">
+                        <input type="hidden" name="remember_identifier" value="0">
+                        <label class="bc-check-row">
+                            <input type="checkbox" name="remember_identifier" value="1" checked>
+                            <span><?php echo t('bc.remember_ident'); ?></span>
+                        </label>
+                        <input type="hidden" name="next" value="chat.php">
+                        <?php echo bumperchat_csrf_field(); ?>
+                        <button class="btn btn-primary bc-full" type="submit"><?php echo t('elogin.submit'); ?></button>
+                    </form>
+                </details>
+            <?php endif; ?>
+            </div>
             <div class="bc-hero-links">
                 <a class="btn btn-ghost" id="bcClaimLink" href="claim.php"><?php echo t('bc.claim_link'); ?></a>
                 <a class="btn btn-ghost" id="bcSearchLeave" href="<?php echo $user ? 'pending_send.php' : 'login.php?next=' . rawurlencode('pending_send.php'); ?>" data-pending="pending_send.php" data-login="login.php" hidden><?php echo t('pending.leave_message'); ?></a>
@@ -196,6 +233,20 @@ function bc_e($s): string { return htmlspecialchars((string) $s, ENT_QUOTES, 'UT
 </script>
 <script src="../js/3wid_index_2.js?v=7"></script>
 <script src="../js/bumperchat.js?v=12"></script>
+<script>
+(function () {
+    var box = document.getElementById('bcHomeLogin');
+    if (!box) return;
+    var pass = document.getElementById('bc_home_password');
+    var ident = document.getElementById('bc_home_identifier');
+    function focusField() {
+        if (!box.open) return;
+        if (ident && ident.value && pass) pass.focus();
+        else if (ident) ident.focus();
+    }
+    box.addEventListener('toggle', focusField);
+})();
+</script>
 
 </body>
 </html>
