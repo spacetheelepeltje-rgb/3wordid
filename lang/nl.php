@@ -389,12 +389,12 @@ De URL, mededeling en chat van deze woorden worden verwijderd. Dit kan niet onge
     'login.google_btn' => 'Inloggen met Google',
     'login.or' => 'of',
     'login.email_h' => 'Inloggen met e-mail',
-    'login.email_p' => 'Registreer één keer en log daarna in met je wachtwoord.',
+    'login.email_p' => 'Registreer één keer en log daarna in met je e-mailadres, 3WordID of kenteken en hetzelfde wachtwoord.',
     'login.email_signin' => 'Inloggen met e-mail',
     'login.email_register' => 'Registreren met e-mail',
 
     // ---- elogin
-    'elogin.invalid' => 'Ongeldig e-mailadres of wachtwoord.',
+    'elogin.invalid' => 'Ongeldig e-mailadres, 3WordID, kenteken of wachtwoord.',
     'elogin.google_account' => 'Dit account gebruikt Google. Ga terug en ga verder met Google.',
     'elogin.title' => 'Inloggen — 3WordID',
 
@@ -404,13 +404,17 @@ De URL, mededeling en chat van deze woorden worden verwijderd. Dit kan niet onge
 
     // ---- elogin
     'elogin.h1' => 'Inloggen',
-    'elogin.sub' => 'Gebruik het e-mailadres en wachtwoord waarmee je je hebt geregistreerd.',
+    'elogin.sub' => 'Log in met het e-mailadres, de 3WordID of het kenteken van je account, en hetzelfde wachtwoord als bij registratie.',
 
     // ---- login
     'login.email' => 'E-mail',
+    'login.identifier' => 'E-mail, 3WordID of kenteken',
     'login.password' => 'Wachtwoord',
 
     // ---- elogin
+    'elogin.identifier_ph' => 'you@example.com, rood blauw vos of AB-123-C',
+    'elogin.country' => 'Land van het kenteken (optioneel)',
+    'elogin.country_any' => 'Niet nodig',
     'elogin.password_ph' => 'Je wachtwoord',
     'elogin.submit' => 'Inloggen',
     'elogin.hint1' => 'Nog geen account? <a href="email_register.php">Maak een e-mailaccount</a>',
@@ -948,7 +952,7 @@ De URL, mededeling en chat van deze woorden worden verwijderd. Dit kan niet onge
     'bc.reg_p' => 'Je e-mail en een wachtwoord zijn je login. Je e-mail wordt versleuteld opgeslagen.',
     'bc.reg_terms' => 'Met een account of het claimen van een kenteken ga je akkoord met de <a href="../terms.php?from=bumperchat#bumperchat">voorwaarden</a>, inclusief de gratis proefmaand en daarna de eenmalige jaarlijkse iDEAL-betaling. Een mobiel nummer voor SMS is optioneel.',
     'bc.login_h' => 'Heb je al een account? Log in',
-    'bc.login_p' => 'Gebruik het e-mailadres en wachtwoord van je 3WordID-account.',
+    'bc.login_p' => 'Gebruik het e-mailadres, de 3WordID of het kenteken van je account, en hetzelfde wachtwoord.',
     'bc.back_formats' => '← Hoe maak je van een kenteken drie woorden',
     'bc.chat_title' => 'Mijn chats · Bumperchat.com',
     'bc.chat_h1' => 'Mijn chats',
@@ -1092,7 +1096,7 @@ De URL, mededeling en chat van deze woorden worden verwijderd. Dit kan niet onge
     'terms.s15_p7' => 'Als het eigendom van een kenteken-3WordID wordt betwist, wordt een vergoeding in rekening gebracht voor de handmatige KYC-verwerking (controle van het kentekenbewijs en een identiteitsbewijs). De vergoeding wordt getoond voordat het proces start en wordt niet terugbetaald als de claim niet kan worden geverifieerd. Identiteitsbewijzen worden alleen voor de controle gebruikt en daarna verwijderd.',
     'bc.google_btn' => 'Doorgaan met Google',
     'bc.google_hint' => 'Dezelfde Google-login als bij 3WordID. Daarna kom je meteen hier terug.',
-    'bc.or_email' => 'of log in met je e-mailadres',
+    'bc.or_email' => 'of log in met je e-mailadres, 3WordID of kenteken',
     'bc.help_link' => 'Help',
     'bc.tb_back' => 'Terug naar mijn chats',
     'bc.country_btn' => 'Land van het kenteken',
@@ -1101,7 +1105,7 @@ De URL, mededeling en chat van deze woorden worden verwijderd. Dit kan niet onge
     'bch.lede' => 'Stuur een andere auto een bericht via het kenteken, ook als de eigenaar nog niet is aangesloten. Deze pagina legt elke stap uit.',
     'bch.toc' => 'Op deze pagina',
     'bch.login_h' => '1. Inloggen',
-    'bch.login_p1' => 'Log in met je e-mailadres en wachtwoord, of kies “Doorgaan met Google”. Beide staan op de inlogpagina (rechtsboven). Kies “Ingelogd blijven” om 30 dagen ingelogd te blijven op dit apparaat.',
+    'bch.login_p1' => 'Log in met je e-mailadres, je 3WordID of je kenteken, en hetzelfde wachtwoord, of kies “Doorgaan met Google”. Dit staat allemaal op de inlogpagina (rechtsboven). Als een kenteken in meer landen voorkomt, kies dan ook het land. Kies “Ingelogd blijven” om 30 dagen ingelogd te blijven op dit apparaat.',
     'bch.login_p2' => 'Via Google ga je naar Google en daarna terug naar Bumperchat. Nieuwe Google-accounts (en bestaande accounts die dit nog niet hebben ingevuld) worden gevraagd om een optioneel mobiel nummer, sms-toestemming, een resellercode en “Ingelogd blijven”. Daarna kom je uit waar je heen wilde, bijvoorbeeld de claimpagina, het bericht dat je ging achterlaten of je chats. Hetzelfde e-mailadres is hetzelfde account, of je nu met wachtwoord of met Google inlogt.',
     'bch.login_p3' => 'Je hebt geen account nodig om een kenteken op te zoeken. Voor een bericht of een claim wel.',
     'bch.msg_h' => '2. Een bericht achterlaten voor een kenteken',
