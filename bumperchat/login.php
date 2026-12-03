@@ -30,24 +30,27 @@ if (empty($_SESSION['csrf_token'])) {
 function bc_e($s): string { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); }
 
 $error = '';
+$country_value = strtoupper(trim((string) ($_POST['country'] ?? '')));
 // Message from the Google return (login/welcome.php): only known lang keys
 $err_get = (string) ($_GET['err'] ?? '');
 if (in_array($err_get, ['welcome.expired', 'welcome.failed', 'welcome.spam'], true)) {
     $error = $err_get;
 }
-$email_value = '';
+$id_value = '';
 $remember_value = false;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $email_value = strtolower(trim((string) ($_POST['email'] ?? '')));
+    $id_value = trim((string) ($_POST['identifier'] ?? $_POST['email'] ?? ''));
+    $country_value = strtoupper(trim((string) ($_POST['country'] ?? '')));
     $password = (string) ($_POST['password'] ?? '');
     $remember_value = !empty($_POST['remember_me']);
     if (!bumperchat_csrf_ok()) {
         $error = 'common.session_expired';
     } else {
-        $result = email_auth_login($conn, $email_value, $password);
+        $result = email_auth_login($conn, $id_value, $password, $country_value);
         if ($result['user_id'] > 0) {
-            establish_user_session($conn, $result['user_id'], $email_value);
+            $plain_email = (string) ($result['email'] ?? '');
+            establish_user_session($conn, $result['user_id'], $plain_email !== '' ? $plain_email : null);
             $words = bumperchat_normalize_words((string) (bumperchat_claim_state()['words'] ?? ''));
             bumperchat_mark_session($words);
             if ($remember_value) {
@@ -96,8 +99,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <p class="bc-or"><span><?php echo t('bc.or_email'); ?></span></p>
 
         <form class="bc-card" method="post" action="login.php" autocomplete="on">
-            <label class="bc-label" for="login_email"><?php echo t('login.email'); ?></label>
-            <input id="login_email" name="email" class="bc-input" type="email" required maxlength="255" placeholder="you@example.com" autocomplete="username" value="<?php echo bc_e($email_value); ?>">
+            <label class="bc-label" for="login_identifier"><?php echo t('login.identifier'); ?></label>
+            <input id="login_identifier" name="identifier" class="bc-input" type="text" required maxlength="255" placeholder="<?php echo bc_e(t('elogin.identifier_ph')); ?>" autocomplete="username" autocapitalize="off" spellcheck="false" value="<?php echo bc_e($id_value); ?>">
+            <label class="bc-label" for="login_country"><?php echo t('elogin.country'); ?></label>
+            <?php echo email_auth_country_select($country_value, 'login_country', 'bc-input'); ?>
             <label class="bc-label" for="login_password"><?php echo t('login.password'); ?></label>
             <input id="login_password" name="password" class="bc-input" type="password" required autocomplete="current-password" placeholder="<?php echo t('elogin.password_ph'); ?>">
             <label class="bc-check-row">

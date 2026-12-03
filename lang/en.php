@@ -389,12 +389,12 @@ The URL, notification, and chat for these words will be removed. This cannot be 
     'login.google_btn' => 'Log in with Google',
     'login.or' => 'or',
     'login.email_h' => 'Email login',
-    'login.email_p' => 'Register once, then sign in with your password.',
+    'login.email_p' => 'Register once, then sign in with your email, 3WordID or licence plate and the same password.',
     'login.email_signin' => 'Sign in with email',
     'login.email_register' => 'Register with email',
 
     // ---- elogin
-    'elogin.invalid' => 'Invalid email or password.',
+    'elogin.invalid' => 'Invalid email, 3WordID, licence plate or password.',
     'elogin.google_account' => 'This account uses Google. Go back and continue with Google.',
     'elogin.title' => 'Sign in — 3WordID',
 
@@ -404,13 +404,17 @@ The URL, notification, and chat for these words will be removed. This cannot be 
 
     // ---- elogin
     'elogin.h1' => 'Sign in',
-    'elogin.sub' => 'Use the email and password you registered with.',
+    'elogin.sub' => 'Sign in with the email, 3WordID or licence plate of your account, and the same password you registered with.',
 
     // ---- login
     'login.email' => 'Email',
+    'login.identifier' => 'Email, 3WordID or licence plate',
     'login.password' => 'Password',
 
     // ---- elogin
+    'elogin.identifier_ph' => 'you@example.com, red blue fox, or AB-123-C',
+    'elogin.country' => 'Country of the plate (optional)',
+    'elogin.country_any' => 'Not needed',
     'elogin.password_ph' => 'Your password',
     'elogin.submit' => 'Sign in',
     'elogin.hint1' => 'No account yet? <a href="email_register.php">Create email account</a>',
@@ -948,7 +952,7 @@ The URL, notification, and chat for these words will be removed. This cannot be 
     'bc.reg_p' => 'Your email and a password are your login. Your email is stored encrypted.',
     'bc.reg_terms' => 'By creating an account or claiming a plate you accept the <a href="../terms.php?from=bumperchat#bumperchat">terms</a>, including the one-month free trial and the yearly one-off iDEAL payment after that. A mobile number for SMS is optional.',
     'bc.login_h' => 'Already have an account? Log in',
-    'bc.login_p' => 'Use the email and password of your 3WordID account.',
+    'bc.login_p' => 'Use the email, 3WordID or licence plate of your account, and the same password.',
     'bc.back_formats' => '← How to turn a plate into three words',
     'bc.chat_title' => 'My chats · Bumperchat.com',
     'bc.chat_h1' => 'My chats',
@@ -1092,7 +1096,7 @@ The URL, notification, and chat for these words will be removed. This cannot be 
     'terms.s15_p7' => 'If ownership of a licence plate 3WordID is disputed, a fee is charged for the manual KYC processing (a check of the vehicle registration document and an identity document). The fee is shown before the process starts and is not refunded when the claim cannot be verified. Identity documents are used only for the check and are deleted afterwards.',
     'bc.google_btn' => 'Continue with Google',
     'bc.google_hint' => 'The same Google login as 3WordID. Afterwards you come straight back here.',
-    'bc.or_email' => 'or log in with your email address',
+    'bc.or_email' => 'or log in with your email, 3WordID or licence plate',
     'bc.help_link' => 'Help',
     'bc.tb_back' => 'Back to my chats',
     'bc.country_btn' => 'Country of the plate',
@@ -1101,7 +1105,7 @@ The URL, notification, and chat for these words will be removed. This cannot be 
     'bch.lede' => 'Message another car by its licence plate, even if the owner has not joined yet. This page explains each step.',
     'bch.toc' => 'On this page',
     'bch.login_h' => '1. Logging in',
-    'bch.login_p1' => 'Log in with your email address and password, or press “Continue with Google”. Both work on the Login page (top right). Choose “Stay logged in” to stay signed in for 30 days on this device.',
+    'bch.login_p1' => 'Log in with your email address, your 3WordID or your licence plate, and the same password, or press “Continue with Google”. All of these work on the Login page (top right). If a plate is used in more than one country, also choose the country. Choose “Stay logged in” to stay signed in for 30 days on this device.',
     'bch.login_p2' => 'Google takes you to Google and back to Bumperchat. New Google accounts (and existing ones that have not yet filled this in) are asked for an optional mobile number, SMS consent, a reseller code and “Stay logged in”. You then land where you were going, for example the claim page, the message you were about to leave, or your chats. The same email address is the same account, whether you log in with a password or with Google.',
     'bch.login_p3' => 'You do not need an account to look up a plate. You need one to leave a message or to claim a plate.',
     'bch.msg_h' => '2. Leaving a message for a plate',

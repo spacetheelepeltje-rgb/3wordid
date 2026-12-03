@@ -15,20 +15,23 @@ if (empty($_SESSION['csrf_token'])) {
 }
 
 $error = '';
-$email_value = '';
+$id_value = '';
+$country_value = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $posted_csrf = $_POST['csrf_token'] ?? '';
-    $email_value = strtolower(trim($_POST['email'] ?? ''));
-    $password = $_POST['password'] ?? '';
+    $id_value = trim((string) ($_POST['identifier'] ?? $_POST['email'] ?? ''));
+    $country_value = strtoupper(trim((string) ($_POST['country'] ?? '')));
+    $password = (string) ($_POST['password'] ?? '');
 
     if (!hash_equals($_SESSION['csrf_token'], $posted_csrf)) {
         $error = t_plain('common.session_expired');
     } else {
-        // Checks live in php/email_auth.php (also used by bumperchat/claim.php)
-        $result = email_auth_login($conn, $email_value, $password);
+        // Checks live in php/email_auth.php (email, 3WordID or licence plate + password)
+        $result = email_auth_login($conn, $id_value, $password, $country_value);
         if ($result['user_id'] > 0) {
-            establish_user_session($conn, $result['user_id'], $email_value);
+            $plain_email = (string) ($result['email'] ?? '');
+            establish_user_session($conn, $result['user_id'], $plain_email !== '' ? $plain_email : null);
             if (!empty($_POST['remember_me'])) {
                 remember_issue($conn, $result['user_id'], '');
             }
@@ -97,8 +100,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?php endif; ?>
 
         <form class="card" method="post" action="email_login.php" autocomplete="on">
-            <label for="email"><?php echo t('login.email'); ?></label>
-            <input id="email" name="email" type="email" required maxlength="255" placeholder="you@example.com" value="<?php echo htmlspecialchars($email_value, ENT_QUOTES, 'UTF-8'); ?>">
+            <label for="identifier"><?php echo t('login.identifier'); ?></label>
+            <input id="identifier" name="identifier" type="text" required maxlength="255" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="<?php echo t('elogin.identifier_ph'); ?>" value="<?php echo htmlspecialchars($id_value, ENT_QUOTES, 'UTF-8'); ?>">
+
+            <label for="login_country"><?php echo t('elogin.country'); ?></label>
+            <?php echo email_auth_country_select($country_value); ?>
 
             <label for="password"><?php echo t('login.password'); ?></label>
             <input id="password" name="password" type="password" required placeholder="<?php echo t('elogin.password_ph'); ?>">
