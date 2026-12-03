@@ -109,6 +109,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <button class="btn btn-primary bc-full" type="submit"><?php echo t('elogin.submit'); ?></button>
         </form>
 
+        <p class="bc-back"><a href="forgot.php"><?php echo t('reset.forgot_link'); ?></a></p>
         <p class="bc-back"><a href="claim.php"><?php echo t('bc.login_claim_hint'); ?></a></p>
     </main>
 
