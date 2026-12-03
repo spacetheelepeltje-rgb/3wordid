@@ -32,7 +32,7 @@ function bc_e($s): string { return htmlspecialchars((string) $s, ENT_QUOTES, 'UT
     <link href="/css/inter.css" rel="stylesheet">
     <?php echo lang_head_tags(); ?>
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <link rel="stylesheet" href="../css/newstyle.css">
+    <link rel="stylesheet" href="../css/newstyle.css?v=2">
     <link rel="stylesheet" href="../css/home.css?v=2">
     <link rel="stylesheet" href="../css/bumperchat.css?v=12">
 </head>
