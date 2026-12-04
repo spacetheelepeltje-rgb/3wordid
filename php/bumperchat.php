@@ -318,14 +318,9 @@ function bumperchat_header($user): string
         $out .= '<a class="btn btn-ghost bc-hide-sm" href="chat.php">' . t('bc.my_chats') . '</a>'
             . '<a class="btn btn-ghost bc-hide-sm" href="account.php">' . t('bc.account') . '</a>'
             . '<a class="btn btn-primary" href="logout.php">' . t('bc.logout') . '</a>';
-    } else {
-        $next = bumperchat_current_return();
-        $href = 'login.php';
-        if ($next !== '' && $next !== 'login.php') {
-            $href .= '?next=' . rawurlencode($next);
-        }
-        $out .= '<a class="btn btn-primary" href="' . htmlspecialchars($href, ENT_QUOTES, 'UTF-8') . '">' . t('nav.login') . '</a>';
     }
+    // Visitors: no login button in the top-right corner. The login entry is the "Log in"
+    // button in the search card on bumperchat/index.php.
     return $out . '</div></header>';
 }
 
@@ -895,7 +890,7 @@ function bumperchat_safe_next(?string $next, string $fallback = 'chat.php'): str
     if ($next === '') {
         return $fallback;
     }
-    if (!preg_match('/^(claim|claim_plate|claim_register|chat|pay|pay_return|index|login|pending_send|dispute|help|google_details|account|forgot|reset)\.php(?:\?[A-Za-z0-9_\-=.+&%]*)?$/', $next)) {
+    if (!preg_match('/^(claim|claim_plate|claim_register|chat|pay|pay_return|index|login|pending_send|plate_chat|dispute|help|google_details|account|forgot|reset)\.php(?:\?[A-Za-z0-9_\-=.+&%]*)?$/', $next)) {
         return $fallback;
     }
     return $next;
@@ -1038,6 +1033,14 @@ function bumperchat_identifier_login_method($conn, string $identifier, string $c
  */
 function bumperchat_after_login_redirect(array $user, string $next = 'chat.php', bool $just_created = false): void
 {
+    // Visitor plate chat: a message kept for "Register for a reply" is delivered now, and the
+    // visitor lands in that plate's chat.
+    $outbox_url = bumperchat_outbox_deliver_after_login($user);
+    if ($outbox_url !== '') {
+        bumperchat_mark_session('');
+        header('Location: ' . bumperchat_href($outbox_url));
+        exit;
+    }
     $state = bumperchat_claim_state();
     $words = bumperchat_normalize_words((string) ($state['words'] ?? ''));
     bumperchat_mark_session($words);
@@ -2031,6 +2034,264 @@ function bumperchat_plate_face_html(array $country, array $opts = []): string
     }
     $html .= '</span></div>';
     return $html;
+}
+
+// ---------------------------------------------------------------------------
+// Visitor plate chat (bumperchat/plate_chat.php): type a plate on the start page, land in
+// the chat for that plate, type a message, send. A visitor who is not logged in chooses on
+// send: send anonymously, or register for a reply (short registration, password + email).
+// ---------------------------------------------------------------------------
+
+/**
+ * What was typed in the start-page search box -> the plate's three words, country and a
+ * display plate. Three words as typed stay as they are; "V-74-DSX" / "v74dsx" are read as a
+ * plate with the existing formatter. ['ok' => false] when it is neither.
+ *
+ * @return array{ok:bool,words:string,country:string,region:string,plate:string,display:string}
+ */
+function bumperchat_chat_target(string $input, string $country = ''): array
+{
+    $out = ['ok' => false, 'words' => '', 'country' => '', 'region' => '', 'plate' => '', 'display' => ''];
+    $input = trim(preg_replace('/\s+/u', ' ', $input) ?? '');
+    if ($input === '' || strlen($input) > 80) {
+        return $out;
+    }
+    $words = bumperchat_plate_input_to_words($input, $country);
+    if ($words === '') {
+        return $out;
+    }
+    $pre = bumperchat_prefill_from_words($words);
+    $code = strtoupper((string) ($pre['country'] ?? ''));
+    $region = strtoupper((string) ($pre['region'] ?? ''));
+    $plate = (string) ($pre['plate'] ?? '');
+    if ($code === '') {
+        $code = bumperchat_pick_country_for_plate($plate !== '' ? $plate : $input, $region, strtoupper($country));
+        $c = $code !== '' ? bumperchat_country($code) : null;
+        if ($c && !empty($c['regions'])) {
+            $code = '';
+        }
+    }
+    $entry = $code !== '' ? bumperchat_country($code) : null;
+    if ($entry && $plate !== '') {
+        $plate = bumperchat_format_plate($entry, $plate, $region);
+    }
+    $display = $plate !== '' ? strtoupper($plate) : strtoupper($words);
+    return [
+        'ok' => true,
+        'words' => $words,
+        'country' => $entry ? $code : '',
+        'region' => $region,
+        'plate' => $plate,
+        'display' => $display,
+    ];
+}
+
+/** Link to the visitor plate chat for these words. */
+function bumperchat_plate_chat_url(string $words): string
+{
+    return 'plate_chat.php?words=' . rawurlencode($words);
+}
+
+/** The sender's own 3WordID to send from (first one), or 0 when the account has none. */
+function bumperchat_sender_wid($user): array
+{
+    if (!is_array($user) || (int) ($user['id'] ?? 0) < 1 || !function_exists('db_3wid_get_3wids')) {
+        return ['id' => 0, 'words' => ''];
+    }
+    $rows = db_3wid_get_3wids((int) $user['id']);
+    if (!is_array($rows)) {
+        return ['id' => 0, 'words' => ''];
+    }
+    foreach ($rows as $r) {
+        if ((int) ($r['id'] ?? 0) > 0) {
+            return ['id' => (int) $r['id'], 'words' => (string) ($r['threeword'] ?? '')];
+        }
+    }
+    return ['id' => 0, 'words' => ''];
+}
+
+/**
+ * Store one message to a plate from the visitor plate chat.
+ *   - sender logged in with a 3WordID: sent as that 3WordID (replyable)
+ *   - otherwise: anonymous, stored as the visitor placeholder (CHAT_VISITOR_*), no reply possible
+ *   - plate registered: normal chat message (3wordid_messages)
+ *   - plate not registered: pending_messages, delivered when the plate is claimed (120 days)
+ * Rate limits: existing member / visitor checks; the visitor check counts in the session here
+ * (no IP or hashed IP is stored). Anonymous senders share the visitor placeholder, so the
+ * per-sender "3 waiting messages" cap of pending_messages is not applied to them; the
+ * per-plate daily cap is.
+ *
+ * @return array{ok:bool,error:string,pending:bool}
+ */
+function bumperchat_plate_chat_send(array $target, string $message, $user): array
+{
+    require_once __DIR__ . '/chat.php';
+    $message = trim($message);
+    if ($message === '') {
+        return ['ok' => false, 'error' => 'chat.err_empty', 'pending' => false];
+    }
+    if (function_exists('mb_strlen') ? mb_strlen($message) > 5000 : strlen($message) > 5000) {
+        $message = function_exists('mb_substr') ? mb_substr($message, 0, 5000) : substr($message, 0, 5000);
+    }
+    $words = (string) ($target['words'] ?? '');
+    if ($words === '') {
+        return ['ok' => false, 'error' => 'bc.plate_invalid', 'pending' => false];
+    }
+    $sender = bumperchat_sender_wid($user);
+    $anon = $sender['id'] < 1;
+    $from_user = $anon ? (defined('CHAT_VISITOR_USER_ID') ? CHAT_VISITOR_USER_ID : 25) : (int) $user['id'];
+    $from_wid = $anon ? (defined('CHAT_VISITOR_WID') ? CHAT_VISITOR_WID : 178) : $sender['id'];
+
+    $claimed = db_3wordid_get_threeword($words);
+    if (is_array($claimed) && !empty($claimed['id'])) {
+        if ((int) ($claimed['enabled'] ?? 1) !== 1) {
+            return ['ok' => false, 'error' => 'chat.err_inactive', 'pending' => false];
+        }
+        if (function_exists('chat_is_closed') && chat_is_closed($claimed) && ($anon || (int) ($claimed['user_id'] ?? 0) !== (int) ($user['id'] ?? 0))) {
+            return ['ok' => false, 'error' => 'chat.err_closed_in', 'pending' => false];
+        }
+        if ($anon) {
+            $err = bumperchat_visitor_session_rate_error();
+        } else {
+            $err = db_3wordid_message_rate_error((int) $claimed['id'], $from_wid);
+        }
+        if ($err !== '') {
+            return ['ok' => false, 'error' => $err, 'pending' => false];
+        }
+        if (function_exists('pending_deliver_for_words')) {
+            pending_deliver_for_words($words, (int) $claimed['id'], (int) $claimed['user_id']);
+        }
+        $title = function_exists('chat_title_from_message') ? chat_title_from_message($message) : substr($message, 0, 40);
+        $ok = db_3wordid_messageform_insert($from_user, (int) $claimed['id'], $from_wid, (int) $claimed['user_id'], $title, $message, 1, '');
+        if ($ok && $anon) {
+            bumperchat_visitor_session_rate_note();
+        }
+        return ['ok' => (bool) $ok, 'error' => $ok ? '' : 'pending.err_schema', 'pending' => false];
+    }
+
+    // Not registered yet: keep it in pending_messages until the plate is claimed.
+    if (!function_exists('pending_insert')) {
+        return ['ok' => false, 'error' => 'pending.err_schema', 'pending' => true];
+    }
+    if ($anon) {
+        $err = bumperchat_visitor_session_rate_error();
+        if ($err !== '') {
+            return ['ok' => false, 'error' => $err, 'pending' => true];
+        }
+    }
+    $res = pending_insert([
+        'sender_user_id' => $from_user,
+        'from_wid_id' => $from_wid,
+        'threeword' => $words,
+        'country' => (string) ($target['country'] ?? ''),
+        'region' => (string) ($target['region'] ?? ''),
+        'plate' => (string) ($target['plate'] ?? ''),
+        'message' => $message,
+        'skip_sender_limit' => $anon,
+    ]);
+    if (!empty($res['ok']) && $anon) {
+        bumperchat_visitor_session_rate_note();
+    }
+    return ['ok' => !empty($res['ok']), 'error' => !empty($res['ok']) ? '' : (string) ($res['error'] ?? 'pending.err_schema'), 'pending' => true];
+}
+
+/** Anonymous visitor limit, counted in the session only (MSG_LIMIT_VISITOR_PER_HOUR, default 10). */
+function bumperchat_visitor_session_rate_error(): string
+{
+    $max = function_exists('msg_limit') ? msg_limit('MSG_LIMIT_VISITOR_PER_HOUR', 10) : 10;
+    if ($max < 1) {
+        return '';
+    }
+    $recent = array_filter((array) ($_SESSION['bc_visitor_times'] ?? []), function ($ts) {
+        return (int) $ts > time() - 3600;
+    });
+    $_SESSION['bc_visitor_times'] = array_values($recent);
+    return count($recent) >= $max ? 'chat.err_rate_visitor' : '';
+}
+
+function bumperchat_visitor_session_rate_note(): void
+{
+    $_SESSION['bc_visitor_times'][] = time();
+}
+
+/** Messages this browser sent from the visitor plate chat, per plate (shown as bubbles). */
+function bumperchat_plate_chat_log(string $words, ?array $add = null): array
+{
+    $words = strtolower(trim($words));
+    $all = is_array($_SESSION['bc_plate_chat'] ?? null) ? $_SESSION['bc_plate_chat'] : [];
+    if ($add !== null) {
+        $all[$words][] = $add;
+        if (count($all[$words]) > 50) {
+            $all[$words] = array_slice($all[$words], -50);
+        }
+        // Keep at most 20 plates in the session
+        if (count($all) > 20) {
+            $all = array_slice($all, -20, null, true);
+        }
+        $_SESSION['bc_plate_chat'] = $all;
+    }
+    return is_array($all[$words] ?? null) ? $all[$words] : [];
+}
+
+/**
+ * The message a visitor typed before choosing "Register for a reply". Kept in the session
+ * until it is delivered after registration / login (or sent anonymously instead).
+ */
+function bumperchat_outbox_set(array $target, string $message): void
+{
+    $_SESSION['bc_outbox'] = [
+        'words' => (string) ($target['words'] ?? ''),
+        'country' => (string) ($target['country'] ?? ''),
+        'region' => (string) ($target['region'] ?? ''),
+        'plate' => (string) ($target['plate'] ?? ''),
+        'display' => (string) ($target['display'] ?? ''),
+        'message' => trim($message),
+        'at' => time(),
+    ];
+}
+
+function bumperchat_outbox_get(): ?array
+{
+    $o = $_SESSION['bc_outbox'] ?? null;
+    if (!is_array($o) || (string) ($o['words'] ?? '') === '' || (string) ($o['message'] ?? '') === '') {
+        return null;
+    }
+    if (time() - (int) ($o['at'] ?? 0) > 7200) {
+        unset($_SESSION['bc_outbox']);
+        return null;
+    }
+    return $o;
+}
+
+function bumperchat_outbox_clear(): void
+{
+    unset($_SESSION['bc_outbox']);
+}
+
+/**
+ * After a registration or login: deliver the waiting outbox message as this user (from the
+ * user's own 3WordID when they have one) and return the plate chat URL to land on, or ''.
+ */
+function bumperchat_outbox_deliver_after_login($user): string
+{
+    $o = bumperchat_outbox_get();
+    if ($o === null) {
+        return '';
+    }
+    bumperchat_outbox_clear();
+    $res = bumperchat_plate_chat_send($o, (string) $o['message'], $user);
+    if (!empty($res['ok'])) {
+        bumperchat_plate_chat_log((string) $o['words'], [
+            'message' => (string) $o['message'],
+            'time' => time(),
+            'pending' => !empty($res['pending']),
+            'anon' => bumperchat_sender_wid($user)['id'] < 1,
+        ]);
+    } else {
+        $_SESSION['bc_plate_chat_error'] = (string) $res['error'];
+        $_SESSION['chat_draft'] = (string) $o['message'];
+    }
+    return bumperchat_plate_chat_url((string) $o['words']);
 }
 
 // Every script inside /bumperchat/ is Bumperchat context. Done here (while headers can still be

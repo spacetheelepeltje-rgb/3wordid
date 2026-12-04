@@ -70,6 +70,25 @@ if (isset($_GET['change'])) {
 $pick_identifier = !empty($_SESSION['bc_login_pick']);
 unset($_SESSION['bc_login_pick']);
 
+// A plate typed in the start-page search box and "Log in" clicked there (?plate=...):
+// that plate is the identifier, so its sign-in method is shown straight away.
+$plate_param = bumperchat_ident_clean((string) ($_GET['plate'] ?? ''));
+if (isset($_GET['both']) && $plate_param === '') {
+    unset($_SESSION['bc_login_step']);
+}
+if ($plate_param !== '' && $_SERVER['REQUEST_METHOD'] !== 'POST' && !isset($_GET['change'])) {
+    $step = [
+        'identifier' => $plate_param,
+        'country'    => '',
+        'method'     => bumperchat_identifier_login_method($conn, $plate_param, ''),
+        'from_plate' => 1,
+    ];
+    $_SESSION['bc_login_step'] = $step;
+}
+// No plate and no identifier chosen yet: one screen with both methods (identifier + password,
+// and a button for each external provider, Google now; Apple / Facebook later).
+$both = false;
+
 $step = is_array($_SESSION['bc_login_step'] ?? null) ? $_SESSION['bc_login_step'] : null;
 $id_value = $step ? (string) ($step['identifier'] ?? '') : bumperchat_ident_cookie_read();
 $country_value = $step ? (string) ($step['country'] ?? '') : '';
@@ -95,6 +114,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ];
             $_SESSION['bc_login_step'] = $step;
         }
+    } elseif ($do === 'both') {
+        // One screen with both methods: identifier + password together
+        $id_value = bumperchat_ident_clean((string) ($_POST['identifier'] ?? ''));
+        $password = (string) ($_POST['password'] ?? '');
+        $remember_value = !empty($_POST['remember_me']);
+        $result = email_auth_login($conn, $id_value, $password, '');
+        if ($result['user_id'] > 0) {
+            $plain_email = (string) ($result['email'] ?? '');
+            establish_user_session($conn, $result['user_id'], $plain_email !== '' ? $plain_email : null);
+            bumperchat_mark_session('');
+            if ($remember_value) {
+                remember_issue($conn, $result['user_id'], 'bumperchat');
+            }
+            unset($_SESSION['bc_login_step']);
+            $user = current_user_from_session($conn);
+            if ($user) {
+                bumperchat_after_login_redirect($user, $next);
+            }
+        }
+        $error = $result['error'];
+        $step = null;
+        unset($_SESSION['bc_login_step']);
     } elseif ($do === 'password' && $step) {
         $password = (string) ($_POST['password'] ?? '');
         $remember_value = !empty($_POST['remember_me']);
@@ -115,15 +156,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         $error = $result['error'];
     }
-} elseif (!$step && !$pick_identifier && $id_value !== '' && $error === '') {
-    // Remembered identifier: go straight to step 2 (password or Google).
-    $step = [
-        'identifier' => $id_value,
-        'country'    => '',
-        'method'     => bumperchat_identifier_login_method($conn, $id_value, ''),
-    ];
-    $_SESSION['bc_login_step'] = $step;
 }
+// No plate and no identifier step in progress: both methods on one screen. A remembered
+// identifier (BCIDENT cookie) is only prefilled.
+$both = !$step;
 
 $on_step2 = is_array($step) && (string) ($step['identifier'] ?? '') !== '';
 $method = $on_step2 ? (string) ($step['method'] ?? 'password') : 'password';
@@ -143,7 +179,7 @@ $change_href = bc_login_self($next, ['change' => 1]);
     <link rel="icon" type="image/x-icon" href="../img/favicon.ico">
     <link href="/css/inter.css" rel="stylesheet">
     <link rel="stylesheet" href="../css/newstyle.css">
-    <link rel="stylesheet" href="../css/bumperchat.css?v=13">
+    <link rel="stylesheet" href="../css/bumperchat.css?v=14">
 </head>
 <body class="bc-body">
     <?php echo bumperchat_header($user); ?>
@@ -153,22 +189,23 @@ $change_href = bc_login_self($next, ['change' => 1]);
             <div class="bc-flash" role="alert"><?php echo t($error); ?></div>
         <?php endif; ?>
 
-        <?php if (!$on_step2): ?>
+        <?php if ($both): ?>
         <form class="bc-card" method="post" action="<?php echo bc_e(bc_login_self($next)); ?>" autocomplete="on">
             <label class="bc-label" for="login_identifier"><?php echo t('login.identifier'); ?></label>
             <input id="login_identifier" name="identifier" class="bc-input" type="text" required maxlength="255" placeholder="<?php echo bc_e(t('elogin.identifier_ph')); ?>" autocomplete="username" autocapitalize="off" spellcheck="false" value="<?php echo bc_e($id_value); ?>" autofocus>
-            <label class="bc-label" for="login_country"><?php echo t('elogin.country'); ?></label>
-            <?php echo email_auth_country_select($country_value, 'login_country', 'bc-input'); ?>
-            <input type="hidden" name="remember_identifier" value="0">
-            <label class="bc-check-row">
-                <input type="checkbox" name="remember_identifier" value="1"<?php echo $remember_ident ? ' checked' : ''; ?>>
-                <span><?php echo t('bc.remember_ident'); ?></span>
-            </label>
-            <input type="hidden" name="do" value="identifier">
+            <label class="bc-label" for="login_password"><?php echo t('login.password'); ?></label>
+            <input id="login_password" name="password" class="bc-input" type="password" required autocomplete="current-password">
+            <input type="hidden" name="do" value="both">
             <input type="hidden" name="next" value="<?php echo bc_e($next); ?>">
             <?php echo bumperchat_csrf_field(); ?>
-            <button class="btn btn-primary bc-full" type="submit"><?php echo t('bc.next'); ?></button>
+            <button class="btn btn-primary bc-full" type="submit"><?php echo t('elogin.submit'); ?></button>
         </form>
+        <?php foreach ($providers as $prov): ?>
+        <a class="btn bc-google bc-full bc-login-provider" href="<?php echo bc_e($prov['url']); ?>">
+            <?php echo $prov['icon']; ?><span><?php echo t($prov['label']); ?></span>
+        </a>
+        <?php endforeach; ?>
+        <p class="bc-back"><a href="forgot.php"><?php echo t('reset.forgot_link'); ?></a></p>
 
         <?php elseif ($provider !== null): ?>
         <div class="bc-card bc-google-card">

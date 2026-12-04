@@ -1206,4 +1206,8 @@ The URL, notification, and chat for these words will be removed. This cannot be 
     'acct.phone_help' => 'International format, for example +31612345678. Optional.',
     'acct.sms_consent' => 'This number may be used later to send SMS notifications about messages.',
     'bc.login_change' => 'Change',
+    'bc.send_anonymous' => 'Send anonymously',
+    'bc.register_reply' => 'Register for a reply',
+    'bc.back_to_chat' => 'Back to the chat',
+    'bc.plate_chat_inactive' => 'This plate is not active at the moment.',
 ];

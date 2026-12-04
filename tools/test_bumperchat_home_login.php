@@ -60,7 +60,7 @@ expect('save helper never receives a password argument name as the cookie value 
 expect('helpers do not mention password as a stored cookie', preg_match('/setcookie\\([^\\n]*password/i', $src) !== 1, true);
 
 $index = file_get_contents($root . '/bumperchat/index.php');
-expect('homepage Log in is a plain link to the login page', strpos($index, 'id="bcHomeLogin"') !== false && strpos($index, "href=\"login.php?next=<?php echo rawurlencode('chat.php'); ?>\"") !== false, true);
+expect('homepage Log in is a plain link to the login page', strpos($index, 'id="bcHomeLogin"') !== false && strpos($index, "href=\"login.php?both=1\"") !== false, true);
 expect('homepage Log in sits in the same search-shell as Send a message', strpos($index, 'id="submitBtn"') !== false && strpos($index, 'id="bcHomeLogin"') !== false && strpos($index, '<details') === false, true);
 expect('homepage has no login form or modal script', strpos($index, 'action="login.php"') === false && strpos($index, 'bc-home-login-panel') === false && strpos($index, 'bcHomeLoginPanel') === false, true);
 $css = file_get_contents($root . '/css/newstyle.css');

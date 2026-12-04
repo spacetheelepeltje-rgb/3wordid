@@ -1,0 +1,175 @@
+<?php
+// Visitor plate chat: the chat for one licence plate, opened straight from the start-page
+// search box ("Send a message"). No login needed to get here or to type a message.
+//
+// Send, visitor not logged in: a small choice appears above the composer:
+//   [Send anonymously]  Register for a reply
+//   - anonymously: the message goes to the plate as the anonymous visitor (registered plate:
+//     normal chat message; unregistered plate: pending_messages, delivered when claimed).
+//   - register: the typed message is kept in the session (outbox); the short registration
+//     (reply_register.php: password + email, auto-activated) delivers it and returns here.
+// Logged-in users send straight away, from their own 3WordID when they have one.
+// Messages this browser sent are shown as bubbles (kept in the session per plate).
+
+require_once __DIR__ . '/../php/functions.php';
+require_once __DIR__ . '/../login/config.php';
+require_once __DIR__ . '/../php/chat.php';
+
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('X-Robots-Tag: noindex, nofollow');
+
+function bc_e($s): string { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); }
+
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
+$user = current_user_from_session($conn);
+$raw = (string) ($_POST['words'] ?? $_GET['words'] ?? $_GET['threewords'] ?? $_GET['plate'] ?? '');
+$target = bumperchat_chat_target($raw);
+if (!$target['ok']) {
+    header('Location: index.php');
+    exit;
+}
+$words = $target['words'];
+$self = bumperchat_plate_chat_url($words);
+
+$claimed = db_3wordid_get_threeword($words);
+$claimed = (is_array($claimed) && !empty($claimed['id'])) ? $claimed : null;
+usage_note_wid($claimed);
+$inactive = $claimed && (int) ($claimed['enabled'] ?? 1) !== 1;
+$closed = $claimed && function_exists('chat_is_closed') && chat_is_closed($claimed)
+    && !($user && (int) ($claimed['user_id'] ?? 0) === (int) $user['id']);
+
+$error = (string) ($_SESSION['bc_plate_chat_error'] ?? '');
+unset($_SESSION['bc_plate_chat_error']);
+$draft = (string) ($_SESSION['chat_draft'] ?? '');
+unset($_SESSION['chat_draft']);
+$ask = false;
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $message = trim((string) ($_POST['message'] ?? ''));
+    $choice = (string) ($_POST['choice'] ?? '');
+    if (!bumperchat_csrf_ok()) {
+        $error = 'common.session_expired';
+        $draft = $message;
+    } elseif ($message === '') {
+        $error = 'chat.err_empty';
+    } elseif (!$user && $choice === '') {
+        // Not logged in and no choice yet: ask (no-JS path; with JS the choice is shown before posting)
+        $ask = true;
+        $draft = $message;
+    } elseif (!$user && $choice === 'register') {
+        bumperchat_outbox_set($target, $message);
+        header('Location: reply_register.php', true, 303);
+        exit;
+    } else {
+        // anonymous, or logged in
+        $res = bumperchat_plate_chat_send($target, $message, $user);
+        if (!empty($res['ok'])) {
+            bumperchat_plate_chat_log($words, [
+                'message' => $message,
+                'time' => time(),
+                'pending' => !empty($res['pending']),
+                'anon' => bumperchat_sender_wid($user)['id'] < 1,
+            ]);
+            header('Location: ' . $self, true, 303);
+            exit;
+        }
+        $error = (string) ($res['error'] ?? '');
+        $draft = $message;
+    }
+}
+
+$sent = bumperchat_plate_chat_log($words);
+$ask_js = !$user && !$inactive && !$closed;
+?>
+<!DOCTYPE html>
+<html lang="<?php echo current_lang(); ?>">
+<head>
+    <?php echo $google_stats; ?>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="robots" content="noindex, nofollow">
+    <title><?php echo bc_e($target['display']); ?> · Bumperchat.com</title>
+    <link rel="icon" type="image/x-icon" href="../img/favicon.ico">
+    <link href="/css/inter.css" rel="stylesheet">
+    <?php echo lang_head_tags(); ?>
+    <link rel="stylesheet" href="<?php echo chat_asset('../css/chat.css'); ?>">
+    <link rel="stylesheet" href="../css/bumperchat.css?v=14">
+</head>
+<body class="chat-body bc-plate-chat">
+<?php
+  echo chat_topbar(array(
+      'back'    => array('index.php', t_plain('tb.back_home'), t_plain('tb.back_home')),
+      'avatar'  => chat_avatar($target['display']),
+      'name'    => bc_e($target['display']),
+      'actions' => $user ? chat_list_button() : '',
+  ));
+?>
+<div class="chat-app">
+    <main class="chat-scroll" data-scroll="end">
+        <?php foreach ($sent as $m): ?>
+        <div class="row out first">
+            <div class="bubble">
+                <div class="b-text"><?php echo chat_text((string) ($m['message'] ?? '')); ?></div>
+                <div class="b-meta"><time><?php echo bc_e(date('H:i', (int) ($m['time'] ?? time()))); ?></time><?php echo chat_icon('tick'); ?></div>
+            </div>
+        </div>
+        <?php endforeach; ?>
+
+        <?php if ($error !== ''): ?>
+        <div class="pill-wrap"><span class="pill info" role="alert"><?php echo t($error); ?></span></div>
+        <?php endif; ?>
+        <?php if ($inactive): ?>
+        <div class="pill-wrap"><span class="pill info" role="status"><?php echo t('bc.plate_chat_inactive'); ?></span></div>
+        <?php elseif ($closed): ?>
+        <div class="pill-wrap"><span class="pill info closed-note" role="status"><?php echo t('access.closed_note'); ?></span></div>
+        <?php endif; ?>
+    </main>
+
+    <?php if (!$inactive && !$closed): ?>
+    <form class="composer" id="pcForm" method="post" action="<?php echo bc_e($self); ?>" autocomplete="off">
+        <div class="pc-choice" id="pcChoice"<?php echo $ask ? '' : ' hidden'; ?>>
+            <button type="submit" name="choice" value="anonymous" class="btn btn-primary pc-anon"><?php echo t('bc.send_anonymous'); ?></button>
+            <button type="submit" name="choice" value="register" class="pc-register"><?php echo t('bc.register_reply'); ?></button>
+        </div>
+        <div class="c-row">
+            <div class="c-box">
+                <textarea name="message" id="message" class="c-text" rows="1" maxlength="5000" placeholder="<?php echo bc_e(t_plain('chat.type_message')); ?>" aria-label="<?php echo bc_e(t_plain('msg.message_label')); ?>" autofocus><?php echo bc_e($draft); ?></textarea>
+            </div>
+            <button type="submit" id="pcSend" class="send" aria-label="<?php echo bc_e(t_plain('common.send')); ?>" title="<?php echo bc_e(t_plain('common.send')); ?>"><?php echo chat_icon('send'); ?></button>
+        </div>
+        <input type="hidden" name="words" value="<?php echo bc_e($words); ?>">
+        <?php echo bumperchat_csrf_field(); ?>
+    </form>
+    <?php endif; ?>
+</div>
+<script src="<?php echo chat_asset('../js/chat.js'); ?>"></script>
+<?php if ($ask_js): ?>
+<script>
+    // Visitor: pressing send first shows the choice "Send anonymously" / "Register for a reply".
+    (function () {
+        var form = document.getElementById('pcForm');
+        var send = document.getElementById('pcSend');
+        var choice = document.getElementById('pcChoice');
+        var text = document.getElementById('message');
+        if (!form || !send || !choice || !text) return;
+        form.addEventListener('submit', function (e) {
+            if (e.submitter && e.submitter !== send) return; // a choice button
+            if (choice.hidden) {
+                e.preventDefault();
+                if ((text.value || '').trim() === '') { text.focus(); return; }
+                choice.hidden = false;
+                var first = choice.querySelector('button');
+                if (first) first.focus({ preventScroll: true });
+            }
+        });
+        text.addEventListener('input', function () {
+            if (!choice.hidden) choice.hidden = true;
+        });
+    })();
+</script>
+<?php endif; ?>
+</body>
+</html>
