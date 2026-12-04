@@ -139,14 +139,14 @@ foreach (['en', 'nl', 'fr', 'es'] as $code) {
 
 // --- Google login destinations (the two starts are tested separately) ---
 $user_dest = ['id' => 9];
-expect('BC Google, extras needed, no plate: extras form first', bumperchat_login_destination($user_dest, '', true, false, true), 'claim.php');
+expect('BC Google, extras needed, no plate: chats, not claim', bumperchat_login_destination($user_dest, '', true, false, true), 'chat.php');
 expect('BC Google, extras needed, has plate: straight to chat', bumperchat_login_destination($user_dest, 'chat.php', false, true, true), 'chat.php');
-expect('BC Google, extras done, no plate: plate registration', bumperchat_login_destination($user_dest, '', false, false, false), 'claim.php');
+expect('BC Google, extras done, no plate: chats, not claim', bumperchat_login_destination($user_dest, '', false, false, false), 'chat.php');
 expect('BC Google, extras done, has plate: chat view', bumperchat_login_destination($user_dest, '', false, true, false), 'chat.php');
 expect('BC Google, has plate, pending-message next kept', bumperchat_login_destination($user_dest, 'pending_send.php?words=ab+123+c', false, true, false), 'pending_send.php?words=ab+123+c');
-expect('BC Google, no plate: pending-message next still goes to claim', bumperchat_login_destination($user_dest, 'pending_send.php?words=ab+123+c', false, false, false), 'claim.php');
+expect('BC Google, no plate: pending-message next is kept (not claim)', bumperchat_login_destination($user_dest, 'pending_send.php?words=ab+123+c', false, false, false), 'pending_send.php?words=ab+123+c');
 expect('BC Google, no plate, mid-claim next kept', bumperchat_login_destination($user_dest, 'claim_register.php', false, false, false), 'claim_register.php');
-expect('unsafe next is dropped, no plate: claim', bumperchat_login_destination($user_dest, '../3wid_list.php', false, false, false), 'claim.php');
+expect('unsafe next is dropped, no plate: chats, not claim', bumperchat_login_destination($user_dest, '../3wid_list.php', false, false, false), 'chat.php');
 expect('unsafe next is dropped, has plate: chat', bumperchat_login_destination($user_dest, '../3wid_list.php', false, true, false), 'chat.php');
 
 $_SERVER['SCRIPT_NAME'] = '/login/welcome.php';
@@ -171,13 +171,15 @@ expect('welcome Bumperchat success redirect is not the list page', $pos_bc_redir
 $bc_block = ($pos_bc !== false && $pos_list !== false) ? substr($welcome, $pos_bc, $pos_list - $pos_bc) : '';
 expect('welcome Bumperchat branch does not redirect to 3wid_list.php', $bc_block !== '' && strpos($bc_block, '3wid_list.php') === false, true);
 expect('claim page shows the flashed notice', strpos(src('bumperchat/claim.php'), 'bumperchat_take_notice') !== false && strpos(src('bumperchat/claim.php'), '$notice') !== false, true);
-expect('chat view refuses accounts with no plate', strpos(src('bumperchat/chat.php'), 'bumperchat_user_has_plate') !== false && strpos(src('bumperchat/chat.php'), 'bc.first_register_plate') !== false, true);
+expect('chat view no longer bounces a login to claim.php', strpos(src('bumperchat/chat.php'), 'bc.first_register_plate') === false, true);
 $google = src('bumperchat/google.php');
 expect('google.php stores the return context', strpos($google, "'bumperchat' => 1") !== false, true);
 expect('google.php uses the existing Google client', strpos($google, 'createAuthUrl') !== false && strpos($google, 'login/config.php') !== false, true);
 $login = src('bumperchat/login.php');
 expect('login offers Google (step 2, via provider list)', strpos($login, 'bumperchat_external_login_providers') !== false, true);
 expect('login shows only known Google errors', strpos($login, "'welcome.expired', 'welcome.failed', 'welcome.spam'") !== false, true);
+expect('plain login clears leftover claim state', strpos($login, 'bumperchat_claim_state_clear') !== false, true);
+expect('plain login defaults to the chat list, not a leftover claim', strpos($login, '$explicit_claim') !== false, true);
 expect('main login clears the Bumperchat context', strpos(src('login/options.php'), 'bumperchat_ctx_forget()') !== false, true);
 
 // --- shared pages stay in context ---
