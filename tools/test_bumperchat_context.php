@@ -139,8 +139,8 @@ foreach (['en', 'nl', 'fr', 'es'] as $code) {
 
 // --- Google login destinations (the two starts are tested separately) ---
 $user_dest = ['id' => 9];
-expect('BC Google, extras needed, no plate: extras form first', bumperchat_login_destination($user_dest, '', true, false, true), 'google_details.php');
-expect('BC Google, extras needed, has plate: extras then chat', bumperchat_login_destination($user_dest, 'chat.php', false, true, true), 'google_details.php?next=chat.php');
+expect('BC Google, extras needed, no plate: extras form first', bumperchat_login_destination($user_dest, '', true, false, true), 'claim.php');
+expect('BC Google, extras needed, has plate: straight to chat', bumperchat_login_destination($user_dest, 'chat.php', false, true, true), 'chat.php');
 expect('BC Google, extras done, no plate: plate registration', bumperchat_login_destination($user_dest, '', false, false, false), 'claim.php');
 expect('BC Google, extras done, has plate: chat view', bumperchat_login_destination($user_dest, '', false, true, false), 'chat.php');
 expect('BC Google, has plate, pending-message next kept', bumperchat_login_destination($user_dest, 'pending_send.php?words=ab+123+c', false, true, false), 'pending_send.php?words=ab+123+c');
@@ -176,7 +176,7 @@ $google = src('bumperchat/google.php');
 expect('google.php stores the return context', strpos($google, "'bumperchat' => 1") !== false, true);
 expect('google.php uses the existing Google client', strpos($google, 'createAuthUrl') !== false && strpos($google, 'login/config.php') !== false, true);
 $login = src('bumperchat/login.php');
-expect('login offers Google', strpos($login, 'bumperchat_google_start_url') !== false, true);
+expect('login offers Google (step 2, via provider list)', strpos($login, 'bumperchat_external_login_providers') !== false, true);
 expect('login shows only known Google errors', strpos($login, "'welcome.expired', 'welcome.failed', 'welcome.spam'") !== false, true);
 expect('main login clears the Bumperchat context', strpos(src('login/options.php'), 'bumperchat_ctx_forget()') !== false, true);
 

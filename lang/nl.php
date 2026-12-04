@@ -1183,4 +1183,5 @@ De URL, mededeling en chat van deze woorden worden verwijderd. Dit kan niet onge
     'acct.phone_label' => 'Mobiel nummer',
     'acct.phone_help' => 'Internationaal formaat, bijvoorbeeld +31612345678. Optioneel.',
     'acct.sms_consent' => 'Dit nummer mag later worden gebruikt om sms-berichten over berichten te sturen.',
+    'bc.login_change' => 'Wijzigen',
 ];

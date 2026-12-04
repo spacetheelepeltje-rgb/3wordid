@@ -17,10 +17,11 @@ if (!$user) {
     header('Location: login.php?next=chat.php');
     exit;
 }
-// Same rule as 3wid_list.php: privacy consent first (that page comes back here afterwards)
-if ((int) ($user['privacy_consent'] ?? 0) === 0) {
-    header('Location: ../3wid_privacy_consent.php?from=bumperchat');
-    exit;
+// Bumperchat accounts are switched on automatically: record the privacy consent that this
+// page used to require (no separate consent page for a plate chat).
+if ((int) ($user['privacy_consent'] ?? 0) !== 1) {
+    bumperchat_activate_user($conn, (int) $user['id']);
+    $user['privacy_consent'] = 1;
 }
 
 // Chat view is only for accounts that already claimed a licence plate.
