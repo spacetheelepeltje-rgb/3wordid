@@ -1114,4 +1114,8 @@ Se eliminarán la URL, la notificación y el chat de estas palabras. Esta acció
     'acct.phone_help' => 'Formato internacional, por ejemplo +34612345678. Opcional.',
     'acct.sms_consent' => 'Este número podrá usarse más adelante para enviar SMS sobre los mensajes.',
     'bc.login_change' => 'Cambiar',
+    'bc.send_anonymous' => 'Enviar de forma anónima',
+    'bc.register_reply' => 'Registrarse para recibir respuesta',
+    'bc.back_to_chat' => 'Volver al chat',
+    'bc.plate_chat_inactive' => 'Esta matrícula no está activa en este momento.',
 ];

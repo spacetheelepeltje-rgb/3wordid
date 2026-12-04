@@ -695,7 +695,10 @@ function pending_insert(array $data, ?int $now = null, ?mysqli $conn = null): ar
     }
 
     $used = pending_count_waiting($conn, $sender_id, $words, $now);
-    if (!pending_can_send($used)) {
+    // Anonymous visitors share the visitor placeholder account, so the per-sender cap would
+    // block every anonymous sender after 3 messages to a plate; they are limited per session
+    // and by the per-plate daily cap instead (bumperchat_plate_chat_send()).
+    if (empty($data['skip_sender_limit']) && !pending_can_send($used)) {
         if ($owns) {
             $conn->close();
         }

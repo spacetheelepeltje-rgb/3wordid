@@ -34,7 +34,7 @@ function bc_e($s): string { return htmlspecialchars((string) $s, ENT_QUOTES, 'UT
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <link rel="stylesheet" href="../css/newstyle.css?v=2">
     <link rel="stylesheet" href="../css/home.css?v=2">
-    <link rel="stylesheet" href="../css/bumperchat.css?v=12">
+    <link rel="stylesheet" href="../css/bumperchat.css?v=14">
 </head>
 <body class="bc-body">
     <?php echo bumperchat_header($user); ?>
@@ -46,7 +46,7 @@ function bc_e($s): string { return htmlspecialchars((string) $s, ENT_QUOTES, 'UT
             <p class="subhead"><?php echo t('bc.subhead'); ?></p>
             <div class="helper-note" id="helperText"><?php echo t('bc.helper'); ?></div>
 
-            <form id="searchform" name="searchform" action="../3wid_forward.php" method="POST">
+            <form id="searchform" name="searchform" action="plate_chat.php" method="get">
                 <div class="search-shell">
                     <div class="lock" id="searchLock" aria-hidden="true">
                         <svg id="lockIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -66,11 +66,9 @@ function bc_e($s): string { return htmlspecialchars((string) $s, ENT_QUOTES, 'UT
                             <a class="bc-home-logout" href="logout.php"><?php echo t('bc.logout'); ?></a>
                         </span>
                     <?php else: ?>
-                        <a id="bcHomeLogin" href="login.php?next=<?php echo rawurlencode('chat.php'); ?>"><?php echo t('bc.home_login'); ?></a>
+                        <a id="bcHomeLogin" href="login.php?both=1"><?php echo t('bc.home_login'); ?></a>
                     <?php endif; ?>
                 </div>
-                <input type="hidden" name="from" value="bumperchat">
-                <input type="hidden" name="csrf_token" value="<?php echo bc_e($_SESSION['csrf_token']); ?>">
             </form>
             <div class="bc-hero-links">
                 <a class="btn btn-ghost" id="bcClaimLink" href="claim.php"><?php echo t('bc.claim_link'); ?></a>
@@ -205,6 +203,23 @@ function bc_e($s): string { return htmlspecialchars((string) $s, ENT_QUOTES, 'UT
     window.BC_LOGGED_IN = <?php echo $user ? 'true' : 'false'; ?>;
 </script>
 <script src="../js/3wid_index_2.js?v=7"></script>
+<script>
+    // "Log in" in the search card: a plate typed in the search box goes along as ?plate=,
+    // so the login page can show that account's sign-in method straight away.
+    (function () {
+        var link = document.getElementById('bcHomeLogin');
+        var input = document.getElementById('threewords');
+        if (!link || !input) return;
+        var base = link.getAttribute('href') || 'login.php';
+        function sync() {
+            var v = (input.value || '').trim();
+            link.setAttribute('href', v ? ('login.php?plate=' + encodeURIComponent(v)) : 'login.php?both=1');
+        }
+        input.addEventListener('input', sync);
+        link.addEventListener('click', sync);
+        sync();
+    })();
+</script>
 <script src="../js/bumperchat.js?v=12"></script>
 
 </body>

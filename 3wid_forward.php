@@ -38,7 +38,13 @@
 
    if(count($exploded) != 3)  {
 	   $valid = 0;
-	   //error_log('wrong 3wordid ' . $threewords);	
+	   //error_log('wrong 3wordid ' . $threewords);
+	   // Bumperchat: a plate written with dashes ("V-74-DSX") is read as a plate by the plate chat.
+	   if (((($_POST['from'] ?? $_GET['from'] ?? '') === 'bumperchat') || bumperchat_active())
+	       && function_exists('bumperchat_chat_target') && bumperchat_chat_target($threewords)['ok']) {
+	        header('Location: bumperchat/plate_chat.php?plate=' . rawurlencode($threewords));
+	        exit;
+	   }
 	   header('location:' . $main_url); 
 	   die('sent do mainurl');   
    }
@@ -50,13 +56,8 @@
         $from_bc = (($_POST['from'] ?? $_GET['from'] ?? '') === 'bumperchat') || bumperchat_active();
         $looks_like_plate = function_exists('car_plate_pattern') && car_plate_pattern($threewords);
         if ($from_bc || $looks_like_plate) {
-            $pending_q = 'pending_send.php?words=' . rawurlencode(trim(preg_replace('/\s+/u', ' ', $threewords)));
-            $viewer = current_user_from_session(isset($conn) ? $conn : get_db_conn());
-            if ($viewer) {
-                header('Location: bumperchat/' . $pending_q);
-            } else {
-                header('Location: bumperchat/login.php?next=' . rawurlencode($pending_q));
-            }
+            // Bumperchat visitors and members: straight to the chat for that plate.
+            header('Location: bumperchat/plate_chat.php?words=' . rawurlencode(trim(preg_replace('/\s+/u', ' ', $threewords))));
             exit;
         }
 	    error_log('threewords ' . $threewords . ' not found. ip ' . $client_ip);
@@ -69,6 +70,13 @@
 		die('switched off');
    }
    
+   // Bumperchat: a plate always opens the chat for that plate (visitors included), where the
+   // message is typed and sent. No registration or login in between.
+   if ((($_POST['from'] ?? $_GET['from'] ?? '') === 'bumperchat') || bumperchat_active()) {
+        header('Location: bumperchat/plate_chat.php?words=' . rawurlencode(strtolower(trim($word_row['threeword']))));
+        exit;
+   }
+
    db_3wordid_update_views($word_row['id']);
    
 

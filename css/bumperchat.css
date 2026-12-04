@@ -278,3 +278,12 @@
 /* Two-step login: the identifier chosen on step 1, with a Change link */
 .bc-login-ident { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0 0 14px; font-size: 15px; font-weight: 600; color: var(--navy); word-break: break-all; }
 .bc-login-ident a { font-size: 13px; font-weight: 600; color: var(--slate); white-space: nowrap; }
+
+/* Visitor plate chat (bumperchat/plate_chat.php): choice on send */
+.pc-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 4px 10px; }
+.pc-choice[hidden] { display: none; }
+.pc-choice .pc-anon { padding: 10px 16px; border-radius: 10px; border: 0; background: #0F1C3F; color: #fff; font: inherit; font-size: 15px; font-weight: 650; cursor: pointer; }
+.pc-choice .pc-register { background: none; border: 0; padding: 6px 2px; font: inherit; font-size: 14px; font-weight: 600; color: var(--navy, #0F1C3F); text-decoration: underline; cursor: pointer; }
+
+/* Login: external provider button under the both-methods form */
+.bc-login-provider { margin-top: 12px; padding: 12px 14px; }
