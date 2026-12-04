@@ -1183,4 +1183,5 @@ The URL, notification, and chat for these words will be removed. This cannot be 
     'acct.phone_label' => 'Mobile number',
     'acct.phone_help' => 'International format, for example +31612345678. Optional.',
     'acct.sms_consent' => 'This number may be used later to send SMS notifications about messages.',
+    'bc.login_change' => 'Change',
 ];

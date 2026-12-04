@@ -209,13 +209,10 @@ function bumperchat_href(string $path): string
 function bumperchat_login_destination(array $user, string $next = '', bool $just_created = false, ?bool $has_plate = null, ?bool $details_needed = null): string
 {
     $next = bumperchat_safe_next($next, '');
-    if ($details_needed === null && function_exists('bumperchat_google_details_needed')) {
-        $details_needed = bumperchat_google_details_needed($user, $just_created);
-    }
-    if ($details_needed) {
-        $qs = ($next !== '' && $next !== 'google_details.php') ? ('?next=' . rawurlencode($next)) : '';
-        return 'google_details.php' . $qs;
-    }
+    // The optional Google extras form (mobile, reseller, stay logged in) is no longer shown
+    // after a Bumperchat login: a Google login goes straight on to the chat (or to plate
+    // registration when the account has no plate yet). google_details.php still exists for
+    // old links but is not a destination any more.
     if ($next !== '' && preg_match('/^(claim|claim_register|claim_plate)\.php/', $next)) {
         return $next;
     }
@@ -918,6 +915,123 @@ function bumperchat_current_return(): string
 }
 
 /**
+ * Switch a Bumperchat account on: record the privacy consent that chat.php and the
+ * pending-message pages require (3wid_privacy_consent.php). Plate registration and a
+ * Bumperchat sign-in call this, so a new plate account is never stuck on the consent page.
+ */
+function bumperchat_activate_user($conn, int $user_id): void
+{
+    if ($user_id < 1 || !$conn) {
+        return;
+    }
+    try {
+        $stmt = $conn->prepare('UPDATE google_users SET privacy_consent = 1 WHERE id = ? AND (privacy_consent IS NULL OR privacy_consent <> 1)');
+        if ($stmt) {
+            $stmt->bind_param('i', $user_id);
+            $stmt->execute();
+            $stmt->close();
+        }
+    } catch (Throwable $e) {
+        error_log('bumperchat_activate_user: failed');
+    }
+}
+
+/**
+ * External sign-in providers a Bumperchat account can use. Google is built in; add
+ * 'apple' or 'facebook' here (and a start URL) when those logins are added.
+ * Returns provider => ['label' => lang key, 'url' => start URL, 'icon' => inline SVG].
+ */
+function bumperchat_external_login_providers(string $next = ''): array
+{
+    return [
+        'google' => [
+            'label' => 'bc.google_btn',
+            'url'   => bumperchat_google_start_url($next),
+            'icon'  => bumperchat_google_icon(),
+        ],
+    ];
+}
+
+/**
+ * How an account signs in on the Bumperchat login page:
+ *   'password'           -> show the password field
+ *   'google' (or later 'apple' / 'facebook') -> show that provider's button
+ *
+ * A stored password always wins (a Google user who set a password through the reset
+ * link can use either, and the password field works). Without a password, the stored
+ * google_users.auth_provider is used when it names a known external provider; otherwise
+ * the account is a Google account (Google accounts are created without a password).
+ */
+function bumperchat_account_login_method(?array $user): string
+{
+    if (!is_array($user)) {
+        return 'password';
+    }
+    if (!empty($user['password_hash'])) {
+        return 'password';
+    }
+    $stored = strtolower(trim((string) ($user['auth_provider'] ?? '')));
+    $external = bumperchat_external_login_providers();
+    if ($stored !== '' && $stored !== 'password' && isset($external[$stored])) {
+        return $stored;
+    }
+    return 'google';
+}
+
+/**
+ * Login method for a typed identifier (email, 3WordID or licence plate), using the same
+ * lookups as email_auth_login(). Unknown, ambiguous (plate collision) or deactivated
+ * accounts return 'password', so the next step looks like a normal password step and
+ * a failed password gives the generic error.
+ */
+function bumperchat_identifier_login_method($conn, string $identifier, string $country = ''): string
+{
+    if (!function_exists('email_auth_is_email')) {
+        $file = __DIR__ . '/email_auth.php';
+        if (is_file($file)) {
+            require_once $file;
+        }
+    }
+    if (!function_exists('email_auth_is_email') || !$conn) {
+        return 'password';
+    }
+    $identifier = trim($identifier);
+    if ($identifier === '') {
+        return 'password';
+    }
+    $ids = [];
+    if (email_auth_is_email($identifier)) {
+        $found = email_auth_find_email_user_id($conn, strtolower($identifier));
+        if ($found > 0) {
+            $ids[] = $found;
+        }
+    } else {
+        $ids = email_auth_user_ids_for_words($conn, email_auth_identifier_words($identifier, $country));
+    }
+    $user_id = email_auth_unique_user_id($ids);
+    if ($user_id < 1) {
+        return 'password';
+    }
+    try {
+        $stmt = $conn->prepare('SELECT * FROM google_users WHERE id = ? LIMIT 1');
+        if (!$stmt) {
+            return 'password';
+        }
+        $stmt->bind_param('i', $user_id);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+    } catch (Throwable $e) {
+        error_log('bumperchat_identifier_login_method: lookup failed');
+        return 'password';
+    }
+    if (!is_array($row) || (int) ($row['user_type'] ?? 0) === 9) {
+        return 'password';
+    }
+    return bumperchat_account_login_method($row);
+}
+
+/**
  * After a Bumperchat login: if the claim flow already has validated words,
  * claim the plate (logged-in users skip registration) and go to chat or pay.
  * Otherwise go to $next (a safe relative path).
@@ -927,13 +1041,11 @@ function bumperchat_after_login_redirect(array $user, string $next = 'chat.php',
     $state = bumperchat_claim_state();
     $words = bumperchat_normalize_words((string) ($state['words'] ?? ''));
     bumperchat_mark_session($words);
+    // Every Bumperchat sign-in (password or Google) switches the account on.
+    $bc_conn = function_exists('get_db_conn') ? get_db_conn() : null;
+    bumperchat_activate_user($bc_conn, (int) ($user['id'] ?? 0));
     $dest = bumperchat_login_destination($user, $next, $just_created);
-    // Extras form first (new / incomplete Google signups), before chat or claim.
-    if (strpos($dest, 'google_details.php') === 0) {
-        header('Location: ' . bumperchat_href($dest));
-        exit;
-    }
-    if ($words !== '' && strpos($dest, 'google_details.php') !== 0) {
+    if ($words !== '') {
         $own = function_exists('db_3wordid_get_threeword') ? db_3wordid_get_threeword($words) : null;
         if (is_array($own) && (int) ($own['user_id'] ?? 0) === (int) ($user['id'] ?? 0)) {
             if (function_exists('plate_billing_requires_payment') && plate_billing_requires_payment($own)) {

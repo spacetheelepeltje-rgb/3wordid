@@ -274,3 +274,7 @@
     padding: 8px 4px;
   }
 }
+
+/* Two-step login: the identifier chosen on step 1, with a Change link */
+.bc-login-ident { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0 0 14px; font-size: 15px; font-weight: 600; color: var(--navy); word-break: break-all; }
+.bc-login-ident a { font-size: 13px; font-weight: 600; color: var(--slate); white-space: nowrap; }

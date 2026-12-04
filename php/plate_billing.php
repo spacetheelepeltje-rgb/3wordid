@@ -248,6 +248,18 @@ function bumperchat_claim_plate(array $user, string $words, array $notify = []):
     if (function_exists('db_chat_open_set')) {
         db_chat_open_set($new_id, true);
     }
+    // A new Bumperchat plate is switched on (enabled = 1), whatever the column default is.
+    // enabled = 0 is what shows "This 3WordID is not active at the moment" to visitors.
+    try {
+        $en = $conn->prepare('UPDATE 3wordid SET enabled = 1 WHERE id = ? AND user_id = ? AND (enabled IS NULL OR enabled <> 1)');
+        if ($en) {
+            $en->bind_param('ii', $new_id, $user_id);
+            $en->execute();
+            $en->close();
+        }
+    } catch (Throwable $e) {
+        error_log('bumperchat_claim_plate: could not switch the plate on');
+    }
     // Store the optional mobile number encrypted (and clear the plaintext column).
     if (function_exists('plate_phone_store_save') && !empty($phone)) {
         plate_phone_store_save($conn, $new_id, is_string($phone) ? $phone : null);

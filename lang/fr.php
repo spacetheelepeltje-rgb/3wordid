@@ -1091,4 +1091,5 @@ L’URL, la notification et le chat de ces mots seront supprimés. Cette action 
     'acct.phone_label' => 'Numéro de mobile',
     'acct.phone_help' => 'Format international, par exemple +33612345678. Facultatif.',
     'acct.sms_consent' => 'Ce numéro pourra plus tard servir à envoyer des SMS à propos des messages.',
+    'bc.login_change' => 'Modifier',
 ];
