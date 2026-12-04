@@ -25,6 +25,7 @@ header('X-Robots-Tag: noindex, nofollow');
 header('X-Frame-Options: DENY');
 
 $wid_row = chat_member_require();
+usage_note_wid($wid_row); // usage logging: a Bumperchat plate counts for Bumperchat
 $threeword_id = (int) $wid_row['id'];
 $owner_id = (int) $wid_row['user_id'];
 $threeword = (string) $wid_row['threeword'];

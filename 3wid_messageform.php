@@ -63,6 +63,7 @@
 
   // Never prefill the visitor placeholder as a recipient: visitors cannot get replies
   $reply_row = $reply_to !== '' ? db_3wordid_get_threeword($reply_to) : null;
+  usage_note_wid($reply_row); // usage logging: a message to a Bumperchat plate counts for Bumperchat
   if ($reply_to !== '' && chat_is_visitor_wid($reply_row)) {
       $reply_to = '';
       $reply_row = null;

@@ -30,6 +30,7 @@
 
   // Only the owner of this 3WordID may read its messages
   $owned_3wid = db_3wordid_owned_by($threeword_id, $data['id']);
+  usage_note_wid($owned_3wid); // usage logging: a Bumperchat plate counts for Bumperchat
   if (!$owned_3wid) {
     error_log('list messages: user ' . $data['id'] . ' does not own 3wid ' . $threeword_id);
     header('location:' . bumperchat_or('3wid_list.php', 'chat.php'));

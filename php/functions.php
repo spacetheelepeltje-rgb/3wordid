@@ -491,6 +491,9 @@ function db_3wordid_messageform_insert($from_id,$to_3wordid,$from_3wid_id,$to_us
     // Execute the statement
     if ($stmt->execute()) {
         $stmt->close();
+        if (function_exists('usage_note_message_sent')) {
+            usage_note_message_sent();
+        }
         if (function_exists('notify_on_new_message')) {
             notify_on_new_message((int) $to_3wordid, (int) $from_id);
         }

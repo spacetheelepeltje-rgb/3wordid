@@ -73,6 +73,7 @@
    //error_log('message is ' . $message);
 
    $threeword_data =  db_3wordid_get_threeword($threeword);
+   usage_note_wid($threeword_data); // usage logging: a message to a Bumperchat plate counts for Bumperchat
 
    // The 3WordID to send from has to be one of the user's own
    if(!db_3wordid_owned_by($from_id, $data['id'])) {
