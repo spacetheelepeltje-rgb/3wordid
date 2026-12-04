@@ -71,8 +71,11 @@
    }
    
    // Bumperchat: a plate always opens the chat for that plate (visitors included), where the
-   // message is typed and sent. No registration or login in between.
-   if ((($_POST['from'] ?? $_GET['from'] ?? '') === 'bumperchat') || bumperchat_active()) {
+   // message is typed and sent. No registration or login in between. Only a Bumperchat link
+   // (from=bumperchat) or a Bumperchat plate does this: a normal 3wordID opened in a browser
+   // that visited Bumperchat keeps its own link-through, message form or notification page.
+   $bc_param = (($_POST['from'] ?? $_GET['from'] ?? '') === 'bumperchat');
+   if ($bc_param || (bumperchat_active() && bumperchat_is_plate_row($word_row))) {
         header('Location: bumperchat/plate_chat.php?words=' . rawurlencode(strtolower(trim($word_row['threeword']))));
         exit;
    }
