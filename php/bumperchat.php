@@ -209,13 +209,20 @@ function bumperchat_href(string $path): string
 function bumperchat_login_destination(array $user, string $next = '', bool $just_created = false, ?bool $has_plate = null, ?bool $details_needed = null): string
 {
     $next = bumperchat_safe_next($next, '');
-    // A normal login lands on the chats (or on $next when it is some other safe page).
-    // Claim / registration only when $next is an explicit claim page (the user chose
-    // "This is my license plate!"). google_details.php is no longer a destination.
+    // The optional Google extras form (mobile, reseller, stay logged in) is no longer shown
+    // after a Bumperchat login: a Google login goes straight on to the chat (or to plate
+    // registration when the account has no plate yet). google_details.php still exists for
+    // old links but is not a destination any more.
     if ($next !== '' && preg_match('/^(claim|claim_register|claim_plate)\.php/', $next)) {
         return $next;
     }
-    return $next !== '' ? $next : 'chat.php';
+    if ($has_plate === null) {
+        $has_plate = bumperchat_user_has_plate($user);
+    }
+    if ($has_plate) {
+        return $next !== '' ? $next : 'chat.php';
+    }
+    return 'claim.php';
 }
 
 /**
@@ -231,6 +238,10 @@ function bumperchat_route_chat_only(array $user, string $target = 'bumperchat/ch
     }
     if ($chat_only) {
         bumperchat_mark_session(bumperchat_session_words());
+        if ($target === 'bumperchat/chat.php' && !bumperchat_user_has_plate($user)) {
+            bumperchat_set_notice('bc.first_register_plate');
+            $target = 'bumperchat/claim.php';
+        }
         header('Location: ' . $target);
         exit;
     }
@@ -1027,69 +1038,37 @@ function bumperchat_after_login_redirect(array $user, string $next = 'chat.php',
     $outbox_url = bumperchat_outbox_deliver_after_login($user);
     if ($outbox_url !== '') {
         bumperchat_mark_session('');
-        bumperchat_claim_state_clear();
         header('Location: ' . bumperchat_href($outbox_url));
         exit;
     }
-
-    $next = bumperchat_safe_next($next, 'chat.php');
-    $explicit_claim = preg_match('/^(claim|claim_register|claim_plate)\.php/', $next) === 1;
-
+    $state = bumperchat_claim_state();
+    $words = bumperchat_normalize_words((string) ($state['words'] ?? ''));
+    bumperchat_mark_session($words);
     // Every Bumperchat sign-in (password or Google) switches the account on.
     $bc_conn = function_exists('get_db_conn') ? get_db_conn() : null;
     bumperchat_activate_user($bc_conn, (int) ($user['id'] ?? 0));
-
-    if ($explicit_claim) {
-        $state = bumperchat_claim_state();
-        $words = bumperchat_normalize_words((string) ($state['words'] ?? ''));
-        bumperchat_mark_session($words);
-        $dest = bumperchat_login_destination($user, $next, $just_created);
-        if ($words !== '') {
-            $own = function_exists('db_3wordid_get_threeword') ? db_3wordid_get_threeword($words) : null;
-            if (is_array($own) && (int) ($own['user_id'] ?? 0) === (int) ($user['id'] ?? 0)) {
-                if (function_exists('plate_billing_requires_payment') && plate_billing_requires_payment($own)) {
-                    header('Location: ' . bumperchat_href('pay.php?words=' . rawurlencode($words)));
-                    exit;
-                }
-                bumperchat_claim_state_clear();
-                header('Location: ' . bumperchat_href('chat.php'));
-                exit;
-            }
-            $taken = is_array($own) || (function_exists('db_3wordid_exists') && db_3wordid_exists($words));
-            if (!$taken) {
-                bumperchat_try_claim_and_redirect($user, $words, $state['notify_post'] ?? []);
-            }
-            // Already claimed by someone else: stay on the claim page (taken card).
-        }
-        if ($dest === 'claim.php' && !bumperchat_user_has_plate($user)) {
-            bumperchat_set_notice('bc.first_register_plate');
-        }
-        header('Location: ' . bumperchat_href(bumperchat_safe_next($dest, 'claim.php')));
-        exit;
-    }
-
-    // Login (and any other non-claim return): never claim, never inherit a leftover claim.
-    bumperchat_claim_state_clear();
-    bumperchat_mark_session('');
-
-    // A plate typed next to "Log in" on the start page: if it is not this account's,
-    // open that plate's chat. If it is theirs, land on their chat list.
-    $typed = bumperchat_ident_clean((string) ($_SESSION['bc_login_plate'] ?? ''));
-    unset($_SESSION['bc_login_plate']);
-    if ($typed !== '' && function_exists('bumperchat_chat_target')) {
-        $target = bumperchat_chat_target($typed);
-        if (!empty($target['ok'])) {
-            $row = function_exists('db_3wordid_get_threeword') ? db_3wordid_get_threeword($target['words']) : null;
-            $mine = is_array($row) && (int) ($row['user_id'] ?? 0) === (int) ($user['id'] ?? 0);
-            if (!$mine) {
-                header('Location: ' . bumperchat_href(bumperchat_plate_chat_url($target['words'])));
-                exit;
-            }
-        }
-    }
-
     $dest = bumperchat_login_destination($user, $next, $just_created);
-    header('Location: ' . bumperchat_href(bumperchat_safe_next($dest, 'chat.php')));
+    if ($words !== '') {
+        $own = function_exists('db_3wordid_get_threeword') ? db_3wordid_get_threeword($words) : null;
+        if (is_array($own) && (int) ($own['user_id'] ?? 0) === (int) ($user['id'] ?? 0)) {
+            if (function_exists('plate_billing_requires_payment') && plate_billing_requires_payment($own)) {
+                header('Location: ' . bumperchat_href('pay.php?words=' . rawurlencode($words)));
+                exit;
+            }
+            bumperchat_claim_state_clear();
+            header('Location: ' . bumperchat_href('chat.php'));
+            exit;
+        }
+        $taken = is_array($own) || (function_exists('db_3wordid_exists') && db_3wordid_exists($words));
+        if (!$taken) {
+            bumperchat_try_claim_and_redirect($user, $words, $state['notify_post'] ?? []);
+        }
+        // Already claimed by someone else: fall through to plate registration.
+    }
+    if ($dest === 'claim.php' && !bumperchat_user_has_plate($user)) {
+        bumperchat_set_notice('bc.first_register_plate');
+    }
+    header('Location: ' . bumperchat_href(bumperchat_safe_next($dest, 'claim.php')));
     exit;
 }
 

@@ -4,7 +4,7 @@
 //   Step 2: the password field, or the Google button when that account signs in with Google
 //           (see bumperchat_identifier_login_method()). No explanatory text on either step.
 // A remembered identifier (BCIDENT cookie) skips step 1.
-// After a plain login, go to the chats (never to claim). A claim next stays on the claim path. Optional "stay logged in" (30 days).
+// After login, return to the claim flow or to chat. Optional "stay logged in" (30 days).
 
 require_once __DIR__ . '/../php/functions.php';
 require_once __DIR__ . '/../login/config.php';
@@ -19,14 +19,11 @@ if ($next === 'index.php') {
     // Homepage sign-in should open the chat inbox, not return to the landing page.
     $next = 'chat.php';
 }
-$explicit_claim = preg_match('/^(claim|claim_register|claim_plate)\.php/', $next) === 1;
-if (!$explicit_claim) {
-    // "Log in" on the start page (and any other non-claim login) must not inherit a
-    // leftover claim from an earlier visit to claim.php.
-    bumperchat_claim_state_clear();
-    if ($next === '' || $next === 'login.php') {
-        $next = 'chat.php';
-    }
+if ($next === '' || $next === 'login.php') {
+    $state = bumperchat_claim_state();
+    $next = bumperchat_normalize_words((string) ($state['words'] ?? '')) !== ''
+        ? 'claim_register.php'
+        : ((string) ($state['country'] ?? '') !== '' ? 'claim.php' : 'chat.php');
 }
 
 $user = current_user_from_session($conn);
@@ -87,9 +84,6 @@ if ($plate_param !== '' && $_SERVER['REQUEST_METHOD'] !== 'POST' && !isset($_GET
         'from_plate' => 1,
     ];
     $_SESSION['bc_login_step'] = $step;
-    $_SESSION['bc_login_plate'] = $plate_param;
-} elseif ($plate_param === '' && $_SERVER['REQUEST_METHOD'] !== 'POST') {
-    unset($_SESSION['bc_login_plate']);
 }
 // No plate and no identifier chosen yet: one screen with both methods (identifier + password,
 // and a button for each external provider, Google now; Apple / Facebook later).

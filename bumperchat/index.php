@@ -204,22 +204,19 @@ function bc_e($s): string { return htmlspecialchars((string) $s, ENT_QUOTES, 'UT
 </script>
 <script src="../js/3wid_index_2.js?v=7"></script>
 <script>
-    // A plate typed in the search box is passed to Log in (?plate=) and to
-    // "This is my license plate!" (claim.php?plate=), so each start-page path
-    // stays separate: login, send a message, or claim.
+    // "Log in" in the search card: a plate typed in the search box goes along as ?plate=,
+    // so the login page can show that account's sign-in method straight away.
     (function () {
         var link = document.getElementById('bcHomeLogin');
-        var claim = document.getElementById('bcClaimLink');
         var input = document.getElementById('threewords');
-        if (!input) return;
+        if (!link || !input) return;
+        var base = link.getAttribute('href') || 'login.php';
         function sync() {
             var v = (input.value || '').trim();
-            if (link) link.setAttribute('href', v ? ('login.php?plate=' + encodeURIComponent(v)) : 'login.php?both=1');
-            if (claim) claim.setAttribute('href', v ? ('claim.php?plate=' + encodeURIComponent(v)) : 'claim.php');
+            link.setAttribute('href', v ? ('login.php?plate=' + encodeURIComponent(v)) : 'login.php?both=1');
         }
         input.addEventListener('input', sync);
-        if (link) link.addEventListener('click', sync);
-        if (claim) claim.addEventListener('click', sync);
+        link.addEventListener('click', sync);
         sync();
     })();
 </script>
