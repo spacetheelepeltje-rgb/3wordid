@@ -330,3 +330,4 @@ function destroy_app_session(?mysqli $conn = null): void
 
     session_destroy();
 }
+require_once __DIR__ . "/usage_stats.php"; // usage logging (3wordID + Bumperchat), writes at end of request

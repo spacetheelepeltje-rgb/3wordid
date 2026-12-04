@@ -149,7 +149,7 @@
     function check() {
         if (busy || document.visibilityState !== 'visible') { return; }
         busy = true;
-        fetch(window.location.href.split('#')[0], { credentials: 'same-origin', cache: 'no-store' })
+        fetch(window.location.href.split('#')[0], { credentials: 'same-origin', cache: 'no-store', headers: { 'X-Usage-Poll': '1' } })
             .then(function (r) { return (r.ok && !r.redirected) ? r.text() : ''; })
             .then(function (html) {
                 if (!html) { return; }

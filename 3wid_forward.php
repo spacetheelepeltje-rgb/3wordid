@@ -44,6 +44,7 @@
    }
 
    $word_row = db_3wordid_get_threeword($threewords);
+   usage_note_wid($word_row); // usage logging: a Bumperchat plate counts for Bumperchat
 
    if($word_row == NULL || $word_row['id']==0) {
         $from_bc = (($_POST['from'] ?? $_GET['from'] ?? '') === 'bumperchat') || bumperchat_active();

@@ -751,6 +751,9 @@ function pending_insert(array $data, ?int $now = null, ?mysqli $conn = null): ar
     if ($owns) {
         $conn->close();
     }
+    if ($ok && $id > 0 && function_exists('usage_note_message_sent')) {
+        usage_note_message_sent();
+    }
     $remaining = pending_remaining($used + ($ok ? 1 : 0));
     return ['ok' => $ok && $id > 0, 'error' => $ok ? '' : 'pending.err_schema', 'id' => $id, 'remaining' => $remaining];
 }
