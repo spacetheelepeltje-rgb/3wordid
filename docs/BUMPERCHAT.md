@@ -40,13 +40,13 @@ Bumperchat is a second front door to 3WordID for licence plates: **chat only**, 
 ## Chat only, session flag (schema was added later for billing)
 
 A Bumperchat login is marked **in the session only**: `$_SESSION['bumperchat'] = ['words' => ..., 'at' => ...]`
-(set by `bumperchat/login.php` and `claim_register.php` right after `establish_user_session()`). With that
-flag `3wid_list.php` redirects to `bumperchat/chat.php`, so every existing "My 3WordIDs" / back link and
-every redirect to the list (chat top bar, delete, toggle, consent) lands on the Bumperchat chats page
-instead. Any normal login (Google, `/login/email_login.php`, register) clears the flag, so the same
-account logging in on 3wordid.com gets the normal list. No new column, so nothing to add to
-`google_users_deleted`. A remember-me cookie issued from `bumperchat/login.php` restores this flag
-when the session is gone (its `context` column is `bumperchat`).
+(set by `bumperchat/login.php` and `claim_register.php` right after `establish_user_session()`). For a
+**Bumperchat account** (see "Where an account lands" below) `3wid_list.php` redirects to `bumperchat/chat.php`,
+so every existing "My 3WordIDs" / back link and every redirect to the list (chat top bar, delete, toggle,
+consent) lands on the Bumperchat chats page instead. A **3wordID account** is never redirected: it keeps the
+3wordID list, also after a Bumperchat login, and opening the list clears the flag and the Bumperchat context.
+Any normal login (Google, `/login/email_login.php`, register) clears the flag. A remember-me cookie issued from
+`bumperchat/login.php` restores this flag when the session is gone (its `context` column is `bumperchat`).
 
 If a permanent "Bumperchat account" is wanted later (for example to always hide the list), add a column such as
 `google_users.signup_source` **and the same column to `google_users_deleted`**.
@@ -69,10 +69,23 @@ so a main-site Google login behaves as before.
 
 A **Bumperchat plate** is a 3WordID with `claim_source = 'bumperchat'` or a `billing_product` (`bumperchat_is_plate_row()`).
 A **plate account** owns at least one plate and no normal 3WordID (`bumperchat_plate_only_account()`).
-`bumperchat_route_chat_only()` sends to `bumperchat/chat.php`: any session with the Bumperchat flag, and any
-plate-only account that logs in on 3wordid.com. It runs on `3wid_list.php`, `3wid_add.php`, `3wid_3wid.php` and
-`3wid_settings.php`. An account that also has normal 3WordIDs keeps the normal list when it logs in on 3wordid.com
-(it gets the chat view when it logs in through Bumperchat).
+
+### Where an account lands (`bumperchat_account_origin()`)
+
+No column records where an account was first registered, so it is read from what the account owns:
+
+| Account | Origin | After login (3wordid.com or Bumperchat, Google or password) |
+|---|---|---|
+| owns at least one normal 3WordID (with or without plates) | 3wordID | `3wid_list.php` |
+| owns only Bumperchat plates | Bumperchat | `bumperchat/chat.php` |
+| owns nothing, has a Bumperchat free month in `billing_trials` | Bumperchat | `bumperchat/chat.php` (plate registration when no plate) |
+| owns nothing, no Bumperchat markers | 3wordID | `3wid_list.php` |
+
+A Google account created by a Bumperchat login itself counts as Bumperchat for that first login.
+A page the visitor asked for on the Bumperchat login (`next`: claim a plate, a plate chat, leave a message) is
+still honoured for a 3wordID account; a `next` made up from leftover claim state is not.
+`bumperchat_route_chat_only()` applies the same rule on `3wid_list.php`, `3wid_add.php`, `3wid_3wid.php` and
+`3wid_settings.php`. `tools/test_account_origin.php` covers it.
 
 ## No redirects from Bumperchat to the main site
 

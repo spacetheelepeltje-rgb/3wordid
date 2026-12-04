@@ -111,6 +111,11 @@ $files = array_merge(glob($root . '/bumperchat/*.php'), [$root . '/php/bumpercha
 foreach ($files as $f) {
     $s = file_get_contents($f);
     $s = preg_replace('#^\s*(//|\*|/\*).*$#m', '', $s); // comments may name the files
+    if (basename($f) === 'bumperchat.php') {
+        // The one way out: a 3wordID account lands on its 3wordID list (bumperchat_main_list_url)
+        $s = preg_replace('#function bumperchat_main_list_url\(\).*?\n\}#s', '', $s, 1, $cut);
+        expect('bumperchat_main_list_url is the only list link', $cut, 1);
+    }
     foreach ($bad as $re => $label) {
         expect(basename($f) . ' has no ' . $label, preg_match($re, $s) === 1, false);
     }

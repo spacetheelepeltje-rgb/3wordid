@@ -19,6 +19,9 @@ if ($next === 'index.php') {
     // Homepage sign-in should open the chat inbox, not return to the landing page.
     $next = 'chat.php';
 }
+// The page the visitor really asked for. The fallback below (leftover claim state) is not a
+// request: a 3wordID account then lands on its 3wordID list (bumperchat_after_login_redirect).
+$next_req = $next === 'login.php' ? '' : $next;
 if ($next === '' || $next === 'login.php') {
     $state = bumperchat_claim_state();
     $next = bumperchat_normalize_words((string) ($state['words'] ?? '')) !== ''
@@ -28,7 +31,7 @@ if ($next === '' || $next === 'login.php') {
 
 $user = current_user_from_session($conn);
 if ($user) {
-    bumperchat_after_login_redirect($user, $next);
+    bumperchat_after_login_redirect($user, $next, false, $next_req);
 }
 
 if (empty($_SESSION['csrf_token'])) {
@@ -64,7 +67,7 @@ $remember_ident = true;
 if (isset($_GET['change'])) {
     unset($_SESSION['bc_login_step']);
     $_SESSION['bc_login_pick'] = 1; // do not jump to step 2 from the BCIDENT cookie this time
-    header('Location: ' . bc_login_self($next), true, 303);
+    header('Location: ' . bc_login_self($next_req), true, 303);
     exit;
 }
 $pick_identifier = !empty($_SESSION['bc_login_pick']);
@@ -130,7 +133,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             unset($_SESSION['bc_login_step']);
             $user = current_user_from_session($conn);
             if ($user) {
-                bumperchat_after_login_redirect($user, $next);
+                bumperchat_after_login_redirect($user, $next, false, $next_req);
             }
         }
         $error = $result['error'];
@@ -151,7 +154,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             unset($_SESSION['bc_login_step']);
             $user = current_user_from_session($conn);
             if ($user) {
-                bumperchat_after_login_redirect($user, $next);
+                bumperchat_after_login_redirect($user, $next, false, $next_req);
             }
         }
         $error = $result['error'];
@@ -163,10 +166,10 @@ $both = !$step;
 
 $on_step2 = is_array($step) && (string) ($step['identifier'] ?? '') !== '';
 $method = $on_step2 ? (string) ($step['method'] ?? 'password') : 'password';
-$providers = bumperchat_external_login_providers($next);
+$providers = bumperchat_external_login_providers($next_req);
 $provider = ($method !== 'password' && isset($providers[$method])) ? $providers[$method] : null;
 $id_value = $on_step2 ? (string) $step['identifier'] : $id_value;
-$change_href = bc_login_self($next, ['change' => 1]);
+$change_href = bc_login_self($next_req, ['change' => 1]);
 ?>
 <!DOCTYPE html>
 <html lang="<?php echo current_lang(); ?>">
@@ -190,13 +193,13 @@ $change_href = bc_login_self($next, ['change' => 1]);
         <?php endif; ?>
 
         <?php if ($both): ?>
-        <form class="bc-card" method="post" action="<?php echo bc_e(bc_login_self($next)); ?>" autocomplete="on">
+        <form class="bc-card" method="post" action="<?php echo bc_e(bc_login_self($next_req)); ?>" autocomplete="on">
             <label class="bc-label" for="login_identifier"><?php echo t('login.identifier'); ?></label>
             <input id="login_identifier" name="identifier" class="bc-input" type="text" required maxlength="255" placeholder="<?php echo bc_e(t('elogin.identifier_ph')); ?>" autocomplete="username" autocapitalize="off" spellcheck="false" value="<?php echo bc_e($id_value); ?>" autofocus>
             <label class="bc-label" for="login_password"><?php echo t('login.password'); ?></label>
             <input id="login_password" name="password" class="bc-input" type="password" required autocomplete="current-password">
             <input type="hidden" name="do" value="both">
-            <input type="hidden" name="next" value="<?php echo bc_e($next); ?>">
+            <input type="hidden" name="next" value="<?php echo bc_e($next_req); ?>">
             <?php echo bumperchat_csrf_field(); ?>
             <button class="btn btn-primary bc-full" type="submit"><?php echo t('elogin.submit'); ?></button>
         </form>
@@ -216,7 +219,7 @@ $change_href = bc_login_self($next, ['change' => 1]);
         </div>
 
         <?php else: ?>
-        <form class="bc-card" method="post" action="<?php echo bc_e(bc_login_self($next)); ?>" autocomplete="on">
+        <form class="bc-card" method="post" action="<?php echo bc_e(bc_login_self($next_req)); ?>" autocomplete="on">
             <p class="bc-login-ident"><span><?php echo bc_e($id_value); ?></span> <a href="<?php echo bc_e($change_href); ?>"><?php echo t('bc.login_change'); ?></a></p>
             <input type="text" name="username" autocomplete="username" value="<?php echo bc_e($id_value); ?>" hidden>
             <label class="bc-label" for="login_password"><?php echo t('login.password'); ?></label>
@@ -226,7 +229,7 @@ $change_href = bc_login_self($next, ['change' => 1]);
                 <span><?php echo t('login.remember'); ?></span>
             </label>
             <input type="hidden" name="do" value="password">
-            <input type="hidden" name="next" value="<?php echo bc_e($next); ?>">
+            <input type="hidden" name="next" value="<?php echo bc_e($next_req); ?>">
             <?php echo bumperchat_csrf_field(); ?>
             <button class="btn btn-primary bc-full" type="submit"><?php echo t('elogin.submit'); ?></button>
         </form>
