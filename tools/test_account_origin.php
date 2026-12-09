@@ -48,5 +48,35 @@ expect('list url from /login/', bumperchat_main_list_url(), '../3wid_list.php');
 $_SERVER['SCRIPT_NAME'] = '/3wid_list.php';
 expect('list url from the web root', bumperchat_main_list_url(), '3wid_list.php');
 
+// Accounts created on Bumperchat ("Create account" on the Bumperchat login, "Register for a
+// reply") record signup_source = 'bumperchat': with no normal 3WordID they are Bumperchat accounts.
+$_SESSION = [];
+expect('nothing, signup_source bumperchat', bumperchat_account_origin(['id' => 7, 'signup_source' => 'bumperchat'], [], false), 'bumperchat');
+expect('nothing, signup_source empty', bumperchat_account_origin(['id' => 7, 'signup_source' => null], [], false), '3wordid');
+expect('plates only, signup_source bumperchat', bumperchat_account_origin(['id' => 7, 'signup_source' => 'bumperchat'], [$plate], false), 'bumperchat');
+expect('normal 3WordID wins over signup_source', bumperchat_account_origin(['id' => 7, 'signup_source' => 'bumperchat'], [$normal], false), '3wordid');
+$_SESSION['bc_signup_source'] = ['user_id' => 7, 'source' => 'bumperchat'];
+expect('session memo of the creating session', bumperchat_account_origin(['id' => 7, 'signup_source' => null], [], false), 'bumperchat');
+expect('session memo is for that user only', bumperchat_account_origin(['id' => 8, 'signup_source' => null], [], false), '3wordid');
+$_SESSION = [];
+expect('signup bumperchat, no 3WordID: stays in Bumperchat chats', bumperchat_signup_is_bumperchat(['id' => 7, 'signup_source' => 'bumperchat'], []), true);
+expect('signup bumperchat, normal 3WordID: 3wordID account', bumperchat_signup_is_bumperchat(['id' => 7, 'signup_source' => 'bumperchat'], [$normal]), false);
+expect('no signup_source', bumperchat_signup_is_bumperchat(['id' => 7], []), false);
+$_SESSION = [];
+
+// Source checks: the Bumperchat login offers "Create account", which opens bumperchat/register.php
+$login = file_get_contents(__DIR__ . '/../bumperchat/login.php');
+$reg = @file_get_contents(__DIR__ . '/../bumperchat/register.php');
+expect('login links to register.php', substr_count($login, 'href="register.php"') >= 2, true);
+expect('register.php exists', is_string($reg) && $reg !== '', true);
+expect('register.php creates an email account', strpos((string) $reg, 'email_auth_register(') !== false, true);
+expect('register.php switches the account on', strpos((string) $reg, 'bumperchat_activate_user(') !== false, true);
+expect('register.php records Bumperchat origin', strpos((string) $reg, "bumperchat_remember_signup_source(") !== false, true);
+expect('register.php lands on the chats', strpos((string) $reg, "header('Location: chat.php'") !== false, true);
+$chat = file_get_contents(__DIR__ . '/../bumperchat/chat.php');
+expect('chats page keeps an account created on Bumperchat without a plate', strpos($chat, '!bumperchat_signup_is_bumperchat($user)') !== false, true);
+$sql = @file_get_contents(__DIR__ . '/../sql/2026-12-09_bumperchat_signup_source.sql');
+expect('SQL adds signup_source to google_users and google_users_deleted', is_string($sql) && substr_count($sql, 'ADD COLUMN IF NOT EXISTS signup_source') >= 2, true);
+
 echo $fail === 0 ? "ok\n" : "$fail failure(s)\n";
 exit($fail === 0 ? 0 : 1);

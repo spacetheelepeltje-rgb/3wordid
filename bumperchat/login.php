@@ -208,7 +208,7 @@ $change_href = bc_login_self($next_req, ['change' => 1]);
             <?php echo $prov['icon']; ?><span><?php echo t($prov['label']); ?></span>
         </a>
         <?php endforeach; ?>
-        <p class="bc-back"><a href="forgot.php"><?php echo t('reset.forgot_link'); ?></a></p>
+        <p class="bc-back"><a href="forgot.php"><?php echo t('reset.forgot_link'); ?></a> · <a href="register.php"><?php echo t('reg.submit'); ?></a></p>
 
         <?php elseif ($provider !== null): ?>
         <div class="bc-card bc-google-card">
@@ -217,6 +217,7 @@ $change_href = bc_login_self($next_req, ['change' => 1]);
                 <?php echo $provider['icon']; ?><span><?php echo t($provider['label']); ?></span>
             </a>
         </div>
+        <p class="bc-back"><a href="register.php"><?php echo t('reg.submit'); ?></a></p>
 
         <?php else: ?>
         <form class="bc-card" method="post" action="<?php echo bc_e(bc_login_self($next_req)); ?>" autocomplete="on">
@@ -233,7 +234,7 @@ $change_href = bc_login_self($next_req, ['change' => 1]);
             <?php echo bumperchat_csrf_field(); ?>
             <button class="btn btn-primary bc-full" type="submit"><?php echo t('elogin.submit'); ?></button>
         </form>
-        <p class="bc-back"><a href="forgot.php"><?php echo t('reset.forgot_link'); ?></a></p>
+        <p class="bc-back"><a href="forgot.php"><?php echo t('reset.forgot_link'); ?></a> · <a href="register.php"><?php echo t('reg.submit'); ?></a></p>
         <?php endif; ?>
     </main>
 

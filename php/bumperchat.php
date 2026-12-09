@@ -259,7 +259,117 @@ function bumperchat_account_origin($user, ?array $rows = null, ?bool $has_trial 
     if ($has_trial === null) {
         $has_trial = bumperchat_user_had_trial($user_id);
     }
-    return $has_trial ? 'bumperchat' : '3wordid';
+    if ($has_trial) {
+        return 'bumperchat';
+    }
+    // Created on Bumperchat ("Create account" on the Bumperchat login, "Register for a reply").
+    return bumperchat_signup_source($user) === 'bumperchat' ? 'bumperchat' : '3wordid';
+}
+
+/** True when google_users.signup_source exists (sql/2026-12-09_bumperchat_signup_source.sql). */
+function bumperchat_signup_source_column_ready($conn): bool
+{
+    if (!$conn) {
+        return false;
+    }
+    try {
+        $res = $conn->query("SHOW COLUMNS FROM google_users LIKE 'signup_source'");
+        return $res && (bool) $res->fetch_assoc();
+    } catch (Throwable $e) {
+        return false;
+    }
+}
+
+/**
+ * Where the account itself was created, when that is recorded: google_users.signup_source
+ * ('bumperchat' for an account created on Bumperchat: "Create account" on the Bumperchat login,
+ * "Register for a reply", or a new Google account through Bumperchat). '' when not recorded.
+ * The column is optional (sql/2026-12-09_bumperchat_signup_source.sql). Until it exists, the
+ * creating session remembers it (bumperchat_remember_signup_source), so that first session
+ * still lands in Bumperchat; later logins then fall back to what the account owns.
+ */
+function bumperchat_signup_source($user): string
+{
+    $user_id = is_array($user) ? (int) ($user['id'] ?? 0) : 0;
+    if ($user_id < 1) {
+        return '';
+    }
+    if (is_array($user) && array_key_exists('signup_source', $user)) {
+        $stored = strtolower(trim((string) $user['signup_source']));
+        if ($stored !== '') {
+            return $stored;
+        }
+    }
+    $memo = $_SESSION['bc_signup_source'] ?? null;
+    if (is_array($memo) && (int) ($memo['user_id'] ?? 0) === $user_id) {
+        return strtolower(trim((string) ($memo['source'] ?? '')));
+    }
+    if (!function_exists('get_db_conn')) {
+        return '';
+    }
+    try {
+        $conn = get_db_conn();
+        if (!bumperchat_signup_source_column_ready($conn)) {
+            return '';
+        }
+        $stmt = $conn->prepare('SELECT signup_source FROM google_users WHERE id = ? LIMIT 1');
+        if (!$stmt) {
+            return '';
+        }
+        $stmt->bind_param('i', $user_id);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        return is_array($row) ? strtolower(trim((string) ($row['signup_source'] ?? ''))) : '';
+    } catch (Throwable $e) {
+        error_log('bumperchat_signup_source: lookup failed');
+        return '';
+    }
+}
+
+/** Record that this account was created on Bumperchat (session always, column when it exists). */
+function bumperchat_remember_signup_source($conn, int $user_id, string $source = 'bumperchat'): void
+{
+    if ($user_id < 1) {
+        return;
+    }
+    if (isset($_SESSION) && is_array($_SESSION)) {
+        $_SESSION['bc_signup_source'] = ['user_id' => $user_id, 'source' => $source];
+    }
+    try {
+        if (!bumperchat_signup_source_column_ready($conn)) {
+            return;
+        }
+        $stmt = $conn->prepare("UPDATE google_users SET signup_source = ? WHERE id = ? AND (signup_source IS NULL OR signup_source = '')");
+        if ($stmt) {
+            $stmt->bind_param('si', $source, $user_id);
+            $stmt->execute();
+            $stmt->close();
+        }
+    } catch (Throwable $e) {
+        error_log('bumperchat_remember_signup_source: update failed');
+    }
+}
+
+/** True for an account created on Bumperchat that owns no normal 3WordID (see bumperchat_signup_source). */
+function bumperchat_signup_is_bumperchat($user, ?array $rows = null): bool
+{
+    if (bumperchat_signup_source($user) !== 'bumperchat') {
+        return false;
+    }
+    if ($rows === null) {
+        $rows = [];
+        $user_id = is_array($user) ? (int) ($user['id'] ?? 0) : 0;
+        if ($user_id > 0 && function_exists('db_3wordid_list')) {
+            try {
+                $list = db_3wordid_list($user_id);
+                $rows = is_array($list) ? $list : [];
+            } catch (Throwable $e) {
+                $rows = [];
+            }
+        }
+    }
+    return !$rows || bumperchat_plate_only_account($rows);
 }
 
 /** True when this account ever started a Bumperchat free month (billing_trials). */
@@ -335,7 +445,8 @@ function bumperchat_route_chat_only(array $user, string $target = 'bumperchat/ch
 {
     if (bumperchat_account_origin($user) === 'bumperchat') {
         bumperchat_mark_session(bumperchat_session_words());
-        if ($target === 'bumperchat/chat.php' && !bumperchat_user_has_plate($user)) {
+        if ($target === 'bumperchat/chat.php' && !bumperchat_user_has_plate($user)
+            && !bumperchat_signup_is_bumperchat($user)) {
             bumperchat_set_notice('bc.first_register_plate');
             $target = 'bumperchat/claim.php';
         }
@@ -1187,6 +1298,14 @@ function bumperchat_after_login_redirect(array $user, string $next = 'chat.php',
         // Already claimed by someone else: fall through to plate registration.
     }
     if ($dest === 'claim.php' && !bumperchat_user_has_plate($user)) {
+        // An account created on Bumperchat through "Create account" (no plate yet) lands on
+        // the Bumperchat chats, not on plate registration. A claim it asked for stays claim.
+        $explicit_claim = preg_match('/^(claim|claim_register|claim_plate)\.php/', (string) $next) === 1;
+        if (!$explicit_claim && $words === '' && bumperchat_signup_is_bumperchat($user)) {
+            bumperchat_claim_state_clear();
+            header('Location: ' . bumperchat_href('chat.php'));
+            exit;
+        }
         bumperchat_set_notice('bc.first_register_plate');
     }
     header('Location: ' . bumperchat_href(bumperchat_safe_next($dest, 'claim.php')));
