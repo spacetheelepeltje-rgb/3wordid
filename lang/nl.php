@@ -619,6 +619,11 @@ De URL, mededeling en chat van deze woorden worden verwijderd. Dit kan niet onge
     'ue.save' => 'Gebruiker opslaan',
     'ue.other' => 'Overige gegevens (alleen lezen)',
     'ue.empty' => '(leeg)',
+    'ue.delete' => 'Gebruiker verwijderen',
+    'ue.delete_confirm' => 'Gebruiker {id} verwijderen?',
+    'ue.deleted' => 'Gebruiker {id} verwijderd.',
+    'ue.delete_self' => 'Het beheerdersaccount kan niet worden verwijderd.',
+    'ue.delete_failed' => 'Gebruiker niet verwijderd, zie het foutenlog.',
 
     // ---- aa
     'aa.title' => '3WordID — Alle 3WordID’s',
