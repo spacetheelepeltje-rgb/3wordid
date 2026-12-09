@@ -13,8 +13,10 @@
  *
  * No new database columns: a Bumperchat login is marked in the session only
  * ($_SESSION['bumperchat'] = ['words' => the three words they came for, 'at' => time]).
- * With that flag 3wid_list.php sends the user to bumperchat/chat.php. Every normal login
- * (establish_user_session) removes the flag again. See docs/BUMPERCHAT.md.
+ * Where an account lands after login depends on where it was first registered
+ * (bumperchat_account_origin()): a 3wordID account always goes to 3wid_list.php, also when it
+ * logs in through Bumperchat; only a Bumperchat account goes to bumperchat/chat.php.
+ * Every normal login (establish_user_session) removes the flag again. See docs/BUMPERCHAT.md.
  */
 
 /**
@@ -130,8 +132,8 @@ function bumperchat_is_plate_row($row): bool
 /**
  * Plate account = owns at least one Bumperchat plate and no other (normal) 3WordID.
  * Such an account only uses the chat view, never the list / add / edit pages of the main site.
- * An account that ALSO has normal 3WordIDs keeps the normal list when it logs in on 3wordid.com
- * (it still gets the chat view when it logged in through Bumperchat: session flag).
+ * An account that ALSO has normal 3WordIDs is a 3wordID account: it keeps the normal list,
+ * wherever it logs in (bumperchat_account_origin()).
  * @param list<array> $rows 3WordID rows of the account (db_3wordid_list)
  */
 function bumperchat_plate_only_account($rows): bool
@@ -226,17 +228,112 @@ function bumperchat_login_destination(array $user, string $next = '', bool $just
 }
 
 /**
- * For the main-site pages a plate account must not land on (list, add, edit, settings): send
- * a Bumperchat session or a plate-only account to the Bumperchat chat view (or to plate
- * registration when they have no plate yet). Call after the login check.
+ * Where an account was first registered: '3wordid' or 'bumperchat'. No database column
+ * records this, so it is read from what the account owns:
+ *   - at least one normal 3WordID (not a Bumperchat plate)  -> '3wordid'
+ *   - only Bumperchat plates (claim_source / billing_product) -> 'bumperchat'
+ *   - nothing yet: a Bumperchat free-month record (billing_trials) -> 'bumperchat',
+ *     otherwise '3wordid' (no Bumperchat origin markers)
+ * $rows / $has_trial may be passed by tests so this needs no database.
+ */
+function bumperchat_account_origin($user, ?array $rows = null, ?bool $has_trial = null): string
+{
+    $user_id = is_array($user) ? (int) ($user['id'] ?? 0) : 0;
+    if ($user_id < 1) {
+        return '3wordid';
+    }
+    if ($rows === null) {
+        $rows = [];
+        if (function_exists('db_3wordid_list')) {
+            try {
+                $list = db_3wordid_list($user_id);
+                $rows = is_array($list) ? $list : [];
+            } catch (Throwable $e) {
+                error_log('bumperchat_account_origin: list failed');
+            }
+        }
+    }
+    if ($rows) {
+        return bumperchat_plate_only_account($rows) ? 'bumperchat' : '3wordid';
+    }
+    if ($has_trial === null) {
+        $has_trial = bumperchat_user_had_trial($user_id);
+    }
+    return $has_trial ? 'bumperchat' : '3wordid';
+}
+
+/** True when this account ever started a Bumperchat free month (billing_trials). */
+function bumperchat_user_had_trial(int $user_id): bool
+{
+    if ($user_id < 1 || !function_exists('billing_schema_ready') || !function_exists('get_db_conn')) {
+        return false;
+    }
+    try {
+        if (!billing_schema_ready()) {
+            return false;
+        }
+        $conn = get_db_conn();
+        $stmt = $conn ? $conn->prepare('SELECT 1 FROM billing_trials WHERE user_id = ? LIMIT 1') : null;
+        if (!$stmt) {
+            return false;
+        }
+        $stmt->bind_param('i', $user_id);
+        $stmt->execute();
+        $row = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        return is_array($row);
+    } catch (Throwable $e) {
+        error_log('bumperchat_user_had_trial: lookup failed');
+        return false;
+    }
+}
+
+/**
+ * Where a login goes for an account of $origin, given the Bumperchat page it asked for ($asked,
+ * a safe next or ''). Returns:
+ *   ''      Bumperchat account: the normal Bumperchat routing (chats, claim, pay)
+ *   'list'  3wordID account, nothing asked: the 3wordID list (3wid_list.php)
+ *   'claim' 3wordID account that asked to claim a plate: the claim flow
+ *   a page  3wordID account that asked for another Bumperchat page (plate chat, leave a message)
+ */
+function bumperchat_login_target_by_origin(string $origin, string $asked): string
+{
+    if ($origin !== '3wordid') {
+        return '';
+    }
+    $page = (string) strtok($asked, '?');
+    if ($asked === '' || in_array($page, ['chat.php', 'index.php', 'login.php'], true)) {
+        return 'list';
+    }
+    if (preg_match('/^(claim|claim_register|claim_plate)\.php$/', $page)) {
+        return 'claim';
+    }
+    return $asked;
+}
+
+/** The 3wordID list page, relative to the running script (web root, /bumperchat/ or /login/). */
+function bumperchat_main_list_url(): string
+{
+    $dir = rtrim(str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '/x.php'))), '/');
+    return preg_match('#/(bumperchat|login)$#', $dir) ? '../3wid_list.php' : '3wid_list.php';
+}
+
+/** Leave Bumperchat completely: no Bumperchat login flag and no Bumperchat context. */
+function bumperchat_leave_for_main_site(): void
+{
+    unset($_SESSION['bumperchat']);
+    bumperchat_ctx_forget();
+}
+
+/**
+ * For the main-site pages a Bumperchat account must not land on (list, add, edit, settings):
+ * send a Bumperchat account to the Bumperchat chat view (or to plate registration when it has
+ * no plate yet). A 3wordID account always stays on the main site, also after a Bumperchat
+ * login. Call after the login check.
  */
 function bumperchat_route_chat_only(array $user, string $target = 'bumperchat/chat.php'): void
 {
-    $chat_only = !empty($_SESSION['bumperchat']);
-    if (!$chat_only && function_exists('db_3wordid_list')) {
-        $chat_only = bumperchat_plate_only_account(db_3wordid_list((int) ($user['id'] ?? 0)));
-    }
-    if ($chat_only) {
+    if (bumperchat_account_origin($user) === 'bumperchat') {
         bumperchat_mark_session(bumperchat_session_words());
         if ($target === 'bumperchat/chat.php' && !bumperchat_user_has_plate($user)) {
             bumperchat_set_notice('bc.first_register_plate');
@@ -245,8 +342,8 @@ function bumperchat_route_chat_only(array $user, string $target = 'bumperchat/ch
         header('Location: ' . $target);
         exit;
     }
-    // A normal account on a main-site page: not in Bumperchat context any more
-    bumperchat_ctx_forget();
+    // A 3wordID account on a main-site page: not in Bumperchat context any more
+    bumperchat_leave_for_main_site();
 }
 
 /** Remember the chosen plate country for this session (kept in sync across Bumperchat pages). */
@@ -1031,7 +1128,7 @@ function bumperchat_identifier_login_method($conn, string $identifier, string $c
  * claim the plate (logged-in users skip registration) and go to chat or pay.
  * Otherwise go to $next (a safe relative path).
  */
-function bumperchat_after_login_redirect(array $user, string $next = 'chat.php', bool $just_created = false): void
+function bumperchat_after_login_redirect(array $user, string $next = 'chat.php', bool $just_created = false, ?string $requested_next = null): void
 {
     // Visitor plate chat: a message kept for "Register for a reply" is delivered now, and the
     // visitor lands in that plate's chat.
@@ -1040,6 +1137,30 @@ function bumperchat_after_login_redirect(array $user, string $next = 'chat.php',
         bumperchat_mark_session('');
         header('Location: ' . bumperchat_href($outbox_url));
         exit;
+    }
+    // A 3wordID account (first registered on 3wordID.com) lands on the 3wordID list, also after
+    // a Bumperchat login. Only a page it asked for itself (claim a plate, a plate chat, leave a
+    // message) is honoured. $requested_next is the next the visitor really asked for (login.php
+    // passes it; a next made up from leftover claim state is not a request). An account created
+    // by this very login (Google through Bumperchat) is a Bumperchat account.
+    $origin = $just_created ? 'bumperchat' : bumperchat_account_origin($user);
+    $asked = bumperchat_safe_next($requested_next ?? $next, '');
+    $go = bumperchat_login_target_by_origin($origin, $asked);
+    if ($go === 'list') {
+        bumperchat_claim_state_clear();
+        bumperchat_leave_for_main_site();
+        header('Location: ' . bumperchat_main_list_url());
+        exit;
+    }
+    if ($go !== '' && $go !== 'claim') {
+        bumperchat_claim_state_clear();
+        bumperchat_mark_session('');
+        header('Location: ' . bumperchat_href($go));
+        exit;
+    }
+    if ($go === 'claim') {
+        // An explicit claim ("This is my license plate!"): the claim flow below.
+        $next = $asked;
     }
     $state = bumperchat_claim_state();
     $words = bumperchat_normalize_words((string) ($state['words'] ?? ''));
