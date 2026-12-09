@@ -8,6 +8,7 @@
 require_once __DIR__ . '/../php/functions.php';
 require_once __DIR__ . '/../login/config.php';
 require_once __DIR__ . '/../php/plate_billing.php';
+require_once __DIR__ . '/../php/chat.php';
 
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 header('X-Robots-Tag: noindex, nofollow');
@@ -37,6 +38,78 @@ if (empty($_SESSION['csrf_token'])) {
 
 function bc_e($s): string { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); }
 
+/**
+ * Conversations of one of the user's own 3WordIDs / plates, built exactly like the
+ * conversation list of 3wid_list_messages.php (same data functions, same merge of pending).
+ */
+function bc_plate_conversations(int $wid_id, int $user_id): array
+{
+    $messages = db_3wordid_list_messages($wid_id);
+    $sent_rows = db_3wordid_list_sent($wid_id, $user_id);
+    $all_ids = array_merge(array_column((array) $messages, 'id'), array_column($sent_rows, 'id'));
+    $conversations = chat_conversations((array) $messages, db_3wordid_message_dates($all_ids), $sent_rows, db_3wordid_message_reads($all_ids));
+    if (function_exists('pending_conversations_for_sender') && function_exists('pending_merge_conversations')) {
+        $pending = pending_conversations_for_sender($user_id, $wid_id);
+        if ($pending) {
+            $conversations = pending_merge_conversations($conversations, $pending);
+        }
+    }
+    return $conversations;
+}
+
+/**
+ * One conversation row, same markup as 3wid_list_messages.php (avatar, name, time,
+ * last-message preview, unread dot), without the bin. Opens that conversation directly.
+ */
+function bc_conversation_row(array $c, string $href, array $photo_ids, array $own_user_ids): string
+{
+    $last = $c['items'][count($c['items']) - 1];
+    $is_pending = !empty($c['pending']);
+    $pending_status = (string) ($c['pending_status'] ?? '');
+    $label = !empty($c['visitor']) ? t('chat.visitors') : chat_e($c['name']);
+    $preview = $pending_status === 'expired' && ($last['message'] ?? '') === '' ? t_plain('pending.expired_preview') : chat_preview($last['message'] ?? '');
+    $show_title = empty($last['mine']) && !chat_title_redundant($last['title'] ?? '', $last['message'] ?? '');
+    $cr_car = (!empty($c['visitor']) || !empty($c['deleted']) || $is_pending || empty($c['wid'])) ? '' : sender_list_badges(db_3wordid_get((int) $c['wid']) ?: null, $own_user_ids);
+    $avatar = (!empty($c['visitor']) || !empty($c['deleted'])) ? chat_visitor_avatar() : chat_avatar_for($c['name'], $c['wid'], $photo_ids);
+    $unread = (int) ($c['unread'] ?? 0);
+    $out = '<li class="cr-item"><a class="chat-row' . ($unread > 0 ? ' unread' : '') . '" href="' . chat_e($href) . '">'
+        . $avatar
+        . '<span class="cr-main"><span class="cr-top"><span class="cr-who"><span class="cr-name">' . $label . '</span>' . $cr_car;
+    if ($pending_status !== '') {
+        $out .= '<span class="cr-status is-' . chat_e($pending_status) . '">' . t('pending.status_' . $pending_status) . '</span>';
+    }
+    $out .= '</span><span class="cr-time">' . chat_e(chat_time_label($last['sent_at'] ?? '')) . '</span></span>'
+        . '<span class="cr-bottom"><span class="cr-preview">';
+    if (!empty($last['mine'])) {
+        $out .= '<span class="cr-you">' . t('chat.you_prefix') . '</span> ';
+    }
+    if ($show_title) {
+        $out .= '<b>' . chat_e(chat_preview($last['title'] ?? '', 40)) . '</b> ';
+    }
+    $out .= chat_e($preview) . '</span>';
+    if ($unread > 0) {
+        $out .= '<span class="cr-unread" role="img" title="' . t_n('chat.unread', $unread) . '" aria-label="' . t_n('chat.unread', $unread) . '"></span>';
+    }
+    return $out . '</span></span></a></li>';
+}
+
+/** Link that opens one conversation in 3wid_list_messages.php (pending: same rules as before). */
+function bc_conversation_href(int $own_wid, array $c): string
+{
+    if (!empty($c['pending'])) {
+        $st = (string) ($c['pending_status'] ?? 'waiting');
+        $from_wid = (int) ($c['from_wid_id'] ?? 0);
+        if (($st === 'delivered' || $st === 'read') && $from_wid > 0 && (int) ($c['wid'] ?? 0) > 0) {
+            return '../3wid_list_messages.php?wid_id=' . $from_wid . '&with=' . rawurlencode('w' . (int) $c['wid']);
+        }
+        if ($from_wid > 0) {
+            return '../3wid_list_messages.php?wid_id=' . $from_wid . '&with=' . rawurlencode($c['key']);
+        }
+        return 'pending_send.php?words=' . rawurlencode((string) ($c['words'] ?? ''));
+    }
+    return '../3wid_list_messages.php?wid_id=' . $own_wid . '&with=' . rawurlencode($c['key']);
+}
+
 // Plate-only accounts (and Bumperchat logins) live here; chat.php never links to the main-site list.
 bumperchat_mark_session(bumperchat_session_words());
 
@@ -59,7 +132,6 @@ if ($chosen && $plate !== '') {
 $chat_plate_error = (string) ($_SESSION['bc_chat_error'] ?? '');
 unset($_SESSION['bc_chat_error']);
 $rows = db_3wordid_list((int) $user['id']);
-$summary = db_3wordid_mail_summary((int) $user['id']);
 $paying = user_is_paying($user);
 
 // The three words they came for, and where they stand
@@ -91,7 +163,7 @@ if ($wanted !== '') {
     <link rel="icon" type="image/x-icon" href="../img/favicon.ico">
     <link href="/css/inter.css" rel="stylesheet">
     <link rel="stylesheet" href="../css/newstyle.css">
-    <link rel="stylesheet" href="../css/bumperchat.css?v=10">
+    <link rel="stylesheet" href="../css/bumperchat.css?v=15">
 </head>
 <body class="bc-body">
     <?php echo bumperchat_header($user); ?>
@@ -113,76 +185,83 @@ if ($wanted !== '') {
         </div>
         <?php endif; ?>
 
-        <div class="bc-card">
+        <?php
+        // One group per own plate / 3WordID: a header line with the own words and its billing
+        // pills (trial days, paid until, payment due + "Pay with iDEAL"), then its conversations
+        // as rows like the conversation list of 3wid_list_messages.php (newest first).
+        $bc_groups = [];
+        $bc_partner_wids = [];
+        foreach ($rows as $r) {
+            $convs = bc_plate_conversations((int) $r['id'], (int) $user['id']);
+            $bc_groups[] = ['row' => $r, 'conversations' => $convs];
+            foreach ($convs as $c) {
+                if (!empty($c['wid'])) { $bc_partner_wids[] = (int) $c['wid']; }
+            }
+        }
+        $bc_photo_ids = db_3wordid_photo_ids($bc_partner_wids);
+        // Pending messages sent from a 3WordID that is not listed here (e.g. removed since):
+        // keep them reachable in their own group, as the old "Messages to unregistered plates" card did.
+        $bc_own_ids = array_map(function ($r) { return (int) $r['id']; }, $rows);
+        $bc_other_pending = [];
+        if (function_exists('pending_conversations_for_sender')) {
+            foreach (pending_conversations_for_sender((int) $user['id']) as $k => $c) {
+                if (!in_array((int) ($c['from_wid_id'] ?? 0), $bc_own_ids, true)) {
+                    $bc_other_pending[$k] = $c;
+                }
+            }
+            if ($bc_other_pending && function_exists('pending_sort_conversations')) {
+                $bc_other_pending = pending_sort_conversations($bc_other_pending);
+            }
+        }
+        ?>
+        <div class="bc-card bc-chats-card">
             <h2><?php echo t('bc.your_chats'); ?></h2>
             <?php if (!$rows): ?>
                 <p class="bc-p"><?php echo t('bc.no_ids'); ?></p>
             <?php else: ?>
-            <ul class="bc-chat-list">
-                <?php foreach ($rows as $r):
-                    $m = $summary[(int) $r['id']] ?? ['in' => 0, 'unread' => 0, 'sent' => 0];
-                    $has = ($m['in'] + $m['sent']) > 0;
-                    $bill = plate_access_state($r);
-                    $days = plate_days_remaining($r);
-                    $expired = $bill === 'expired';
-                ?>
-                <li class="bc-chat-row">
-                    <span class="bc-chat-name"><?php echo bc_e($r['threeword']); ?></span>
+            <?php foreach ($bc_groups as $g):
+                $r = $g['row'];
+                $convs = $g['conversations'];
+                $bill = plate_access_state($r);
+                $days = plate_days_remaining($r);
+                $expired = $bill === 'expired';
+                $pay_href = 'pay.php?words=' . rawurlencode($r['threeword']);
+            ?>
+            <section class="bc-plate-group">
+                <div class="bc-plate-head">
+                    <span class="bc-plate-who"><?php echo chat_avatar($r['threeword'], 'bc-plate-avatar'); ?><span class="bc-chat-name"><?php echo bc_e($r['threeword']); ?></span></span>
                     <?php if ((int) $r['enabled'] !== 1): ?><span class="bc-pill"><?php echo t('bc.off'); ?></span><?php endif; ?>
                     <?php if ($bill === 'trial' && $days !== null): ?><span class="bc-pill bc-trial"><?php echo t('bc.trial_days', ['n' => (int) $days]); ?></span><?php endif; ?>
                     <?php if ($bill === 'paid' && !empty($r['paid_until'])): ?><span class="bc-pill"><?php echo t('bc.paid_until', ['date' => bc_e(substr((string) $r['paid_until'], 0, 10))]); ?></span><?php endif; ?>
-                    <?php if ($expired): ?><span class="bc-pill bc-unread"><?php echo t('bc.expired_h'); ?></span><?php endif; ?>
-                    <?php if ($m['unread'] > 0 && !$expired): ?><span class="bc-pill bc-unread"><?php echo t('bc.unread', ['n' => (int) $m['unread']]); ?></span><?php endif; ?>
-                    <?php if ($expired): ?>
-                        <a class="btn btn-primary bc-open" href="pay.php?words=<?php echo rawurlencode($r['threeword']); ?>"><?php echo t('bc.pay_now'); ?></a>
-                    <?php elseif ($has): ?>
-                        <a class="btn btn-primary bc-open" href="../3wid_list_messages.php?wid_id=<?php echo (int) $r['id']; ?>"><?php echo t('bc.open_chat'); ?></a>
-                    <?php else: ?>
-                        <span class="bc-meta"><?php echo t('bc.no_messages'); ?></span>
+                    <?php if ($expired): ?><span class="bc-pill bc-unread"><?php echo t('bc.expired_h'); ?></span>
+                        <a class="btn btn-primary bc-open" href="<?php echo bc_e($pay_href); ?>"><?php echo t('bc.pay_now'); ?></a>
                     <?php endif; ?>
-                </li>
-                <?php endforeach; ?>
-            </ul>
+                </div>
+                <?php if ($convs): ?>
+                <ul class="chat-list bc-conv-list">
+                <?php foreach ($convs as $c):
+                    // Expired plate: the owner is sent to pay (as 3wid_list_messages.php does), messages are kept
+                    $href = $expired ? $pay_href : bc_conversation_href((int) $r['id'], $c);
+                    echo bc_conversation_row($c, $href, $bc_photo_ids, [(int) $user['id']]);
+                endforeach; ?>
+                </ul>
+                <?php else: ?>
+                <p class="bc-meta bc-no-conv"><?php echo t('bc.no_messages'); ?></p>
+                <?php endif; ?>
+            </section>
+            <?php endforeach; ?>
+            <?php endif; ?>
+            <?php if ($bc_other_pending): ?>
+            <section class="bc-plate-group">
+                <div class="bc-plate-head"><span class="bc-chat-name"><?php echo t('pending.section'); ?></span></div>
+                <ul class="chat-list bc-conv-list">
+                <?php foreach ($bc_other_pending as $c) {
+                    echo bc_conversation_row($c, bc_conversation_href(0, $c), $bc_photo_ids, [(int) $user['id']]);
+                } ?>
+                </ul>
+            </section>
             <?php endif; ?>
         </div>
-
-        <?php
-        $pending_groups = function_exists('pending_conversations_for_sender')
-            ? pending_conversations_for_sender((int) $user['id'])
-            : [];
-        if ($pending_groups && function_exists('pending_sort_conversations')) {
-            $pending_groups = pending_sort_conversations($pending_groups);
-        }
-        if ($pending_groups):
-        ?>
-        <div class="bc-card">
-            <h2><?php echo t('pending.section'); ?></h2>
-            <p class="bc-p"><?php echo t('pending.section_p'); ?></p>
-            <ul class="bc-chat-list">
-                <?php foreach ($pending_groups as $c):
-                    $last = $c['items'][count($c['items']) - 1];
-                    $st = (string) ($c['pending_status'] ?? 'waiting');
-                    $from_wid = (int) ($c['from_wid_id'] ?? 0);
-                    $href = ($st === 'delivered' || $st === 'read') && $from_wid > 0 && (int) ($c['wid'] ?? 0) > 0
-                        ? '../3wid_list_messages.php?wid_id=' . $from_wid . '&with=' . rawurlencode('w' . (int) $c['wid'])
-                        : ($from_wid > 0
-                            ? '../3wid_list_messages.php?wid_id=' . $from_wid . '&with=' . rawurlencode($c['key'])
-                            : 'pending_send.php?words=' . rawurlencode((string) ($c['words'] ?? '')));
-                    $preview = ($st === 'expired' && ($last['message'] ?? '') === '') ? t_plain('pending.expired_preview') : (string) ($last['message'] ?? '');
-                    if (function_exists('chat_preview')) {
-                        $preview = ($st === 'expired' && ($last['message'] ?? '') === '') ? t_plain('pending.expired_preview') : chat_preview($last['message'] ?? '');
-                    }
-                ?>
-                <li class="bc-chat-row">
-                    <span class="bc-chat-name"><?php echo bc_e($c['name']); ?></span>
-                    <span class="bc-pill bc-pending-<?php echo bc_e($st); ?>"><?php echo t('pending.status_' . $st); ?></span>
-                    <span class="bc-meta"><?php echo bc_e($preview); ?></span>
-                    <a class="btn btn-primary bc-open" href="<?php echo bc_e($href); ?>"><?php echo t('pending.view'); ?></a>
-                </li>
-                <?php endforeach; ?>
-            </ul>
-        </div>
-        <?php endif; ?>
 
         <form class="bc-card bc-claim-form bc-chatform" method="get" action="pending_send.php" id="bcClaimForm" autocomplete="off">
             <h2><?php echo t('bc.message_car_h'); ?></h2>
