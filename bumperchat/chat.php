@@ -166,7 +166,7 @@ if ($wanted !== '') {
     <link rel="icon" type="image/x-icon" href="../img/favicon.ico">
     <link href="/css/inter.css" rel="stylesheet">
     <link rel="stylesheet" href="../css/newstyle.css">
-    <link rel="stylesheet" href="../css/bumperchat.css?v=15">
+    <link rel="stylesheet" href="../css/bumperchat.css?v=16">
 </head>
 <body class="bc-body">
     <?php echo bumperchat_header($user); ?>
@@ -335,6 +335,6 @@ if ($wanted !== '') {
     window.BC_CHAT_FORM = true;      // compact country icon + dropdown
     window.BC_COUNTRY_EXPLICIT = <?php echo json_encode($country_explicit || $plate !== ''); ?>;
     </script>
-    <script src="../js/bumperchat.js?v=12"></script>
+    <script src="../js/bumperchat.js?v=13"></script>
 </body>
 </html>

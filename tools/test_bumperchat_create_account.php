@@ -82,9 +82,17 @@ expect('sending anonymously drops a kept draft (no double send)', strpos($plate,
 expect('no register page of its own any more', strpos($plate, 'reply_register.php') === false, true);
 $reg = src('bumperchat/claim_register.php');
 expect('claim_register offers the login providers (Google)', strpos($reg, "bumperchat_external_login_providers('claim_register.php')") !== false, true);
-expect('claim_register has a password-only mode', strpos($reg, 'email_auth_register_no_email(') !== false && strpos($reg, "'password'") !== false, true);
-expect('claim_register still has email + password', strpos($reg, 'email_auth_register($conn, $email_value') !== false, true);
-expect('claim_register short note without email', strpos($reg, "t('bc.no_email_note')") !== false, true);
+expect('empty email means a plate + password account (noemail placeholder)', strpos($reg, "\$no_email = \$email_value === '';") !== false && strpos($reg, 'email_auth_register_no_email(') !== false, true);
+expect('claim_register still has email + password', strpos($reg, 'email_auth_register($conn, $email_value, $password, $confirm)') !== false, true);
+expect('password is asked twice and must match', strpos($reg, 'name="password2"') !== false && strpos($reg, "\$password !== \$confirm") !== false && strpos($reg, "'reg.mismatch'") !== false, true);
+expect('email field is optional (not required)', preg_match('/<input id="reg_email"[^>]*>/', $reg, $m) === 1 && strpos($m[0], 'required') === false, true);
+expect('no email / without-email toggle any more', strpos($reg, 'mode=password') === false && strpos($reg, 'bc.no_email_link') === false && strpos($reg, 'bc.use_email') === false, true);
+expect('one card: heading, Google button, or divider, form', strpos($reg, "t('bc.signup_h')") !== false && strpos($reg, 'class="bc-gsi"') !== false && strpos($reg, 'bc-signup-or') !== false, true);
+expect('no remembered email prefilled in the optional email field', strpos($reg, 'get_session_email') === false, true);
+expect('plate chat: Create account is a button', strpos($plate, 'class="btn btn-primary pc-create"') !== false, true);
+expect('plate chat: text next to it about sending again', strpos($plate, "t('bc.send_again_anon')") !== false, true);
+expect('plate chat: no separate Send anonymously button', strpos($plate, 'value="anonymous"') === false, true);
+expect('plate chat: second press of send (asked=1) sends anonymously', strpos($plate, "(string) (\$_POST['asked'] ?? '') !== '1'") !== false && strpos($plate, 'name="asked"') !== false, true);
 $bc = src('php/bumperchat.php');
 expect('login redirect does not deliver a create draft early', strpos($bc, 'bumperchat_outbox_create_pending() ? \'\' : bumperchat_outbox_deliver_after_login($user)') !== false, true);
 expect('claim delivers the draft after the plate is created', strpos($bc, 'bumperchat_outbox_deliver_after_create($user, $words)') !== false, true);
@@ -95,11 +103,52 @@ expect('old reply_register.php only redirects', strpos($old, 'email_auth_registe
 // --- Language keys in all four languages
 foreach (['en', 'nl', 'fr', 'es'] as $l) {
     $s = src("lang/$l.php");
-    foreach (['bc.register_reply', 'bc.no_email_link', 'bc.use_email', 'bc.no_email_note'] as $k) {
+    foreach (['bc.register_reply', 'bc.signup_h', 'bc.signup_password', 'bc.signup_password2', 'bc.signup_email', 'bc.send_again_anon'] as $k) {
         expect("$l has $k", strpos($s, "'$k' =>") !== false, true);
     }
 }
 expect('en label is Create account', strpos(src('lang/en.php'), "'bc.register_reply' => 'Create account'") !== false, true);
+
+// --- Plate entry pages: plate, explanation, country (top to bottom)
+function order_ok(string $html, array $markers): bool {
+    $pos = -1;
+    foreach ($markers as $mk) {
+        $p = strpos($html, $mk);
+        if ($p === false || $p < $pos) {
+            return false;
+        }
+        $pos = $p;
+    }
+    return true;
+}
+$claim = src('bumperchat/claim.php');
+$f = substr($claim, strpos($claim, '<form class="bc-card bc-claim-form"'));
+$f = substr($f, 0, strpos($f, '</form>'));
+expect('claim.php: plate, explanation (rules), country, Next', order_ok($f, ['for="bcPlate"', 'bc-plate-row', 'bc-country-rules', 'for="bcCountry"', 'id="bcNext"']), true);
+$idx = src('bumperchat/index.php');
+$cv = substr($idx, strpos($idx, 'id="bcConverter"'));
+expect('index.php converter: plate, explanation (rule), country', order_ok($cv, ['for="bcPlate"', 'id="bcRule"', 'for="bcCountry"']), true);
+$ps = src('bumperchat/pending_send.php');
+$pf = substr($ps, strpos($ps, '<form class="bc-card bc-claim-form"'));
+$pf = substr($pf, 0, strpos($pf, '</form>'));
+expect('pending_send.php: plate, explanation, country', order_ok($pf, ['for="bcPlate"', 'bc-plate-row', 'bc-country-rules', 'for="bcCountry"']), true);
+
+// --- Default country: server-side only (headers / local db / Accept-Language / NL), nothing stored
+$_SESSION = [];
+expect('CF-IPCountry FR', bumperchat_default_country(['HTTP_CF_IPCOUNTRY' => 'FR'], '', false), 'FR');
+expect('Cloudflare XX ignored -> Accept-Language', bumperchat_default_country(['HTTP_CF_IPCOUNTRY' => 'XX'], 'es-ES,es;q=0.9', false), 'ES');
+expect('no signal -> NL', bumperchat_default_country([], '', false), 'NL');
+
+// --- Wording: Bumperchat says "three parts"
+foreach (['en' => 'three words', 'nl' => 'drie woorden', 'fr' => 'trois mots', 'es' => 'tres palabras'] as $l => $bad) {
+    $hits = 0;
+    foreach (preg_split('/\n/', src("lang/$l.php")) as $line) {
+        if (preg_match("/^\s*'(bc|bch|pending)\./", $line) && stripos($line, $bad) !== false) {
+            $hits++;
+        }
+    }
+    expect("$l: no Bumperchat text says '$bad'", $hits, 0);
+}
 
 // --- 3wordID side untouched
 foreach (['3wid_list.php', '3wid_list_messages.php', '3wid_add.php', '3wid_settings.php'] as $f) {

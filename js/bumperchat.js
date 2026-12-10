@@ -633,7 +633,7 @@
             }
             if (out) {
                 if (!plate || plate.value.trim() === '') {
-                    out.textContent = tr('bc_type_plate', 'Type your plate to see its three words.');
+                    out.textContent = tr('bc_type_plate', 'Type your plate to see its three parts.');
                     out.classList.remove('is-ok', 'is-bad');
                 } else if (linkWords) {
                     out.textContent = linkWords;
@@ -796,7 +796,7 @@
             }
             if (out) {
                 if (!plate || plate.value.trim() === '') {
-                    out.textContent = tr('bc_type_plate', 'Type your plate to see its three words.');
+                    out.textContent = tr('bc_type_plate', 'Type your plate to see its three parts.');
                     out.classList.remove('is-ok', 'is-bad');
                 } else if (ok) {
                     out.textContent = words;
@@ -863,7 +863,7 @@
         }
 
         // Live "already claimed?" check (same endpoint as the homepage lock, rate limited per
-        // session). Only yes/no for the exact three words. Next stays enabled: when the plate is
+        // session). Only yes/no for the exact three parts. Next stays enabled: when the plate is
         // the visitor's own, the server sends them on after login.
         var takenTimer = null, takenFor = '', takenCache = {};
         function clearTakenActions() {
@@ -928,7 +928,7 @@
                 return;
             }
             out.textContent = trv('bc_taken', '"{words}" is already in use', { words: words }) + '. ' +
-                tr('bc_taken_p', 'Someone already uses these three words.');
+                tr('bc_taken_p', 'Someone already uses these three parts.');
             out.classList.add('is-bad'); out.classList.remove('is-ok');
             if (shell) { shell.classList.remove('is-ok'); shell.classList.add('is-bad'); }
             var card = $('bcTakenCard');

@@ -34,7 +34,7 @@ function bc_e($s): string { return htmlspecialchars((string) $s, ENT_QUOTES, 'UT
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <link rel="stylesheet" href="../css/newstyle.css?v=2">
     <link rel="stylesheet" href="../css/home.css?v=2">
-    <link rel="stylesheet" href="../css/bumperchat.css?v=14">
+    <link rel="stylesheet" href="../css/bumperchat.css?v=16">
 </head>
 <body class="bc-body">
     <?php echo bumperchat_header($user); ?>
@@ -117,7 +117,12 @@ function bc_e($s): string { return htmlspecialchars((string) $s, ENT_QUOTES, 'UT
             <p class="bc-lede"><?php echo t('bc.formats_lede'); ?></p>
 
             <div class="bc-card" id="bcConverter">
-                <div class="bc-grid">
+                <div class="bc-grid bc-grid-stack">
+                    <div>
+                        <label class="bc-label" for="bcPlate"><?php echo t('bc.plate'); ?></label>
+                        <input id="bcPlate" class="bc-input bc-plate" type="text" maxlength="20" autocomplete="off" spellcheck="false" placeholder="<?php echo t('bc.plate_ph'); ?>">
+                    </div>
+                    <p class="bc-rule" id="bcRule"></p>
                     <div>
                         <label class="bc-label" for="bcCountry"><?php echo t('bc.country'); ?></label>
                         <select id="bcCountry" class="bc-input">
@@ -130,12 +135,7 @@ function bc_e($s): string { return htmlspecialchars((string) $s, ENT_QUOTES, 'UT
                         <label class="bc-label" for="bcRegion"><?php echo t('bc.region'); ?></label>
                         <select id="bcRegion" class="bc-input"></select>
                     </div>
-                    <div>
-                        <label class="bc-label" for="bcPlate"><?php echo t('bc.plate'); ?></label>
-                        <input id="bcPlate" class="bc-input bc-plate" type="text" maxlength="20" autocomplete="off" spellcheck="false" placeholder="<?php echo t('bc.plate_ph'); ?>">
-                    </div>
                 </div>
-                <p class="bc-rule" id="bcRule"></p>
                 <div class="bc-result">
                     <span class="bc-result-label"><?php echo t('bc.your_words'); ?></span>
                     <output id="bcWords" class="bc-words" for="bcPlate" aria-live="polite"></output>
@@ -220,7 +220,7 @@ function bc_e($s): string { return htmlspecialchars((string) $s, ENT_QUOTES, 'UT
         sync();
     })();
 </script>
-<script src="../js/bumperchat.js?v=12"></script>
+<script src="../js/bumperchat.js?v=13"></script>
 
 </body>
 </html>
