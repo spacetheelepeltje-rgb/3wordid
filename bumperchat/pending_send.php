@@ -169,7 +169,7 @@ $action_token = get_action_token();
     <link rel="icon" type="image/x-icon" href="../img/favicon.ico">
     <link href="/css/inter.css" rel="stylesheet">
     <link rel="stylesheet" href="../css/newstyle.css">
-    <link rel="stylesheet" href="../css/bumperchat.css?v=10">
+    <link rel="stylesheet" href="../css/bumperchat.css?v=17">
 </head>
 <body class="bc-body">
     <?php echo bumperchat_header($user); ?>
@@ -219,6 +219,31 @@ $action_token = get_action_token();
             </div>
         <?php else: ?>
         <form class="bc-card bc-claim-form" method="post" action="pending_process.php" id="bcClaimForm" autocomplete="off">
+            <label class="bc-label" for="bcPlate"><?php echo t('bc.plate'); ?></label>
+
+            <div class="bc-plate-row">
+                <?php echo bumperchat_plate_face_html($chosen ?: ['code' => 'NL', 'strip' => 'NL', 'examples' => [['plate' => 'AB-123-C']]], [
+                    'value' => $plate,
+                    'region' => $region,
+                    'placeholder' => $example !== '' ? $example : t('bc.plate_ph'),
+                ]); ?>
+            </div>
+            <p class="bc-plate-hint" id="bcPlateHint"><?php
+                if ($chosen) {
+                    echo t('bc.plate_format_inline', [
+                        'format' => (string) ($chosen['format'] ?? ''),
+                        'example' => $example,
+                    ]);
+                }
+            ?></p>
+            <?php foreach ($countries as $c):
+                $is_on = ($chosen && $c['code'] === $selected);
+            ?>
+            <div class="bc-country-rules<?php echo $is_on ? ' is-on' : ''; ?>" data-country="<?php echo bc_e($c['code']); ?>"<?php echo $is_on ? '' : ' hidden'; ?>>
+                <?php echo bumperchat_country_rules_html($c); ?>
+            </div>
+            <?php endforeach; ?>
+
             <label class="bc-label" for="bcCountry"><?php echo t('bc.country'); ?></label>
             <div class="bc-inline">
                 <select id="bcCountry" name="country" class="bc-input">
@@ -228,14 +253,6 @@ $action_token = get_action_token();
                     <?php endforeach; ?>
                 </select>
             </div>
-
-            <?php foreach ($countries as $c):
-                $is_on = ($chosen && $c['code'] === $selected);
-            ?>
-            <div class="bc-country-rules<?php echo $is_on ? ' is-on' : ''; ?>" data-country="<?php echo bc_e($c['code']); ?>"<?php echo $is_on ? '' : ' hidden'; ?>>
-                <?php echo bumperchat_country_rules_html($c); ?>
-            </div>
-            <?php endforeach; ?>
 
             <div id="bcRegionWrap"<?php echo ($chosen && !empty($chosen['regions'])) ? '' : ' hidden'; ?>>
                 <label class="bc-label" for="bcRegion"><?php echo t('bc.region'); ?></label>
@@ -249,39 +266,7 @@ $action_token = get_action_token();
                 </select>
             </div>
 
-            <label class="bc-label" for="bcPlate"><?php echo t('bc.plate'); ?></label>
-            <p class="bc-plate-hint" id="bcPlateHint"><?php
-                if ($chosen) {
-                    echo t('bc.plate_format_inline', [
-                        'format' => (string) ($chosen['format'] ?? ''),
-                        'example' => $example,
-                    ]);
-                }
-            ?></p>
-
-            <div class="bc-plate-row">
-                <?php echo bumperchat_plate_face_html($chosen ?: ['code' => 'NL', 'strip' => 'NL', 'examples' => [['plate' => 'AB-123-C']]], [
-                    'value' => $plate,
-                    'region' => $region,
-                    'placeholder' => $example !== '' ? $example : t('bc.plate_ph'),
-                ]); ?>
-            </div>
             <noscript><p class="bc-meta"><?php echo t('bc.claim_nojs'); ?></p></noscript>
-            <div class="bc-result" id="bcResult">
-                <span class="bc-result-label"><?php echo t('bc.your_words'); ?></span>
-                <output id="bcWords" class="bc-words<?php echo $plate_ok ? ' is-ok' : ($plate !== '' ? ' is-bad' : ''); ?>" for="bcPlate" aria-live="polite"><?php
-                    if ($plate_ok) {
-                        echo bc_e($show_words);
-                    } elseif ($plate !== '' && $chosen) {
-                        echo t('bc.plate_invalid', [
-                            'country' => bumperchat_text($chosen['name']),
-                            'example' => $example,
-                        ]);
-                    } else {
-                        echo t('bc.js_type_plate');
-                    }
-                ?></output>
-            </div>
             <p class="bc-suggest" id="bcSuggest" hidden></p>
 
             <?php if (count($user_wids) > 1): ?>
@@ -323,8 +308,6 @@ $action_token = get_action_token();
     </footer>
 <?php echo i18n_js([
     'bc_example'        => 'bc.js_example',
-    'bc_type_plate'     => 'bc.js_type_plate',
-    'bc_no_fit'         => 'bc.js_no_fit',
     'bc_plate_invalid'  => 'bc.plate_invalid',
     'bc_format_inline'  => 'bc.plate_format_inline',
     'bc_plate_prefix_hint' => 'bc.plate_prefix_hint',
@@ -341,6 +324,6 @@ $action_token = get_action_token();
     window.BC_DEFAULT_COUNTRY = <?php echo json_encode($selected); ?>;
     window.BC_COUNTRY_EXPLICIT = <?php echo json_encode($country_explicit || !empty($prefill['country']) || $plate !== ''); ?>;
 </script>
-<script src="../js/bumperchat.js?v=12"></script>
+<script src="../js/bumperchat.js?v=14"></script>
 </body>
 </html>

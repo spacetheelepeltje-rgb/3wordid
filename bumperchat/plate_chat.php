@@ -2,9 +2,9 @@
 // Visitor plate chat: the chat for one licence plate, opened straight from the start-page
 // search box ("Send a message"). No login needed to get here or to type a message.
 //
-// Send, visitor not logged in: a small choice appears above the composer:
-//   [Send anonymously]  Create account
-//   - anonymously: the message goes to the plate as the anonymous visitor (registered plate:
+// Send, visitor not logged in: above the composer appears
+//   [Create account]  Click send again to send anonymously
+//   - send pressed again: the message goes to the plate as the anonymous visitor (registered plate:
 //     normal chat message; unregistered plate: pending_messages, delivered when claimed).
 //   - create account: the typed message is kept in the session (outbox); the visitor enters
 //     their OWN plate and signs up (claim.php -> claim_register.php: Google, password only, or
@@ -65,8 +65,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $draft = $message;
     } elseif ($message === '') {
         $error = 'chat.err_empty';
-    } elseif (!$user && $choice === '') {
-        // Not logged in and no choice yet: ask (no-JS path; with JS the choice is shown before posting)
+    } elseif (!$user && $choice === '' && (string) ($_POST['asked'] ?? '') !== '1') {
+        // Not logged in and send pressed the first time: offer "Create account" (no-JS path;
+        // with JS the choice is shown before posting). Send pressed again (asked=1) sends anonymously.
         $ask = true;
         $draft = $message;
     } elseif (!$user && $choice === 'register') {
@@ -110,7 +111,7 @@ $ask_js = !$user && !$inactive && !$closed;
     <link href="/css/inter.css" rel="stylesheet">
     <?php echo lang_head_tags(); ?>
     <link rel="stylesheet" href="<?php echo chat_asset('../css/chat.css'); ?>">
-    <link rel="stylesheet" href="../css/bumperchat.css?v=14">
+    <link rel="stylesheet" href="../css/bumperchat.css?v=16">
 </head>
 <body class="chat-body bc-plate-chat">
 <?php
@@ -145,9 +146,10 @@ $ask_js = !$user && !$inactive && !$closed;
     <?php if (!$inactive && !$closed): ?>
     <form class="composer" id="pcForm" method="post" action="<?php echo bc_e($self); ?>" autocomplete="off">
         <div class="pc-choice" id="pcChoice"<?php echo $ask ? '' : ' hidden'; ?>>
-            <button type="submit" name="choice" value="anonymous" class="btn btn-primary pc-anon"><?php echo t('bc.send_anonymous'); ?></button>
-            <button type="submit" name="choice" value="register" class="pc-register"><?php echo t('bc.register_reply'); ?></button>
+            <button type="submit" name="choice" value="register" class="btn btn-primary pc-create"><?php echo t('bc.register_reply'); ?></button>
+            <span class="pc-again"><?php echo t('bc.send_again_anon'); ?></span>
         </div>
+        <input type="hidden" name="asked" id="pcAsked" value="<?php echo $ask ? '1' : ''; ?>">
         <div class="c-row">
             <div class="c-box">
                 <textarea name="message" id="message" class="c-text" rows="1" maxlength="5000" placeholder="<?php echo bc_e(t_plain('chat.type_message')); ?>" aria-label="<?php echo bc_e(t_plain('msg.message_label')); ?>" autofocus><?php echo bc_e($draft); ?></textarea>
@@ -162,11 +164,12 @@ $ask_js = !$user && !$inactive && !$closed;
 <script src="<?php echo chat_asset('../js/chat.js'); ?>"></script>
 <?php if ($ask_js): ?>
 <script>
-    // Visitor: pressing send first shows the choice "Send anonymously" / "Register for a reply".
+    // Visitor: pressing send first shows [Create account] and "Click send again to send anonymously".
     (function () {
         var form = document.getElementById('pcForm');
         var send = document.getElementById('pcSend');
         var choice = document.getElementById('pcChoice');
+        var asked = document.getElementById('pcAsked');
         var text = document.getElementById('message');
         if (!form || !send || !choice || !text) return;
         form.addEventListener('submit', function (e) {
@@ -175,12 +178,14 @@ $ask_js = !$user && !$inactive && !$closed;
                 e.preventDefault();
                 if ((text.value || '').trim() === '') { text.focus(); return; }
                 choice.hidden = false;
-                var first = choice.querySelector('button');
-                if (first) first.focus({ preventScroll: true });
+                if (asked) asked.value = '1'; // the next press of send goes out anonymously
             }
         });
         text.addEventListener('input', function () {
-            if (!choice.hidden) choice.hidden = true;
+            if (!choice.hidden) {
+                choice.hidden = true;
+                if (asked) asked.value = '';
+            }
         });
     })();
 </script>

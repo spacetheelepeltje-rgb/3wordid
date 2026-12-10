@@ -86,14 +86,17 @@ A Google account created by a Bumperchat login itself counts as Bumperchat for t
 
 ### Create account in a visitor plate chat (`plate_chat.php`)
 
-In the plate chat, a visitor who is not logged in chooses **Send anonymously** or **Create account** after typing a
-message. Create account is the claim flow, with the draft carried along in the session (`bc_outbox`, `create = true`):
+In the plate chat, a visitor who is not logged in presses send: above the composer a **Create account** button appears
+with the text "Click send again to send anonymously" next to it. Pressing send again sends the message anonymously
+(hidden field `asked=1`; without JavaScript the first POST shows the choice, the second sends). Editing the text hides
+the choice again. Create account is the claim flow, with the draft carried along in the session (`bc_outbox`, `create = true`):
 
 1. `claim.php`: the visitor's OWN plate, empty (the plate being messaged is the recipient, and an earlier claim state is cleared).
-2. `claim_register.php`: **Continue with Google**, **email + password**, or **password only** (`?mode=password`: no email,
-   the plate is the login; the `email` column holds a `noemail:` placeholder; a short note says there is no password
-   reset and no alerts without email). The same page serves "This is my license plate!".
-3. After the plate is claimed (any of the three, also when returning from Google), `bumperchat_try_claim_and_redirect()`
+2. `claim_register.php`: one card with a heading "Create your account", the **Continue with Google** button (Google
+   light-theme look), an "or" divider, then ONE form: "Enter your password", "Repeat password" (must match) and
+   "Enter your email (optional)". Empty email = plate + password account (the `email` column holds a `noemail:`
+   placeholder). The same page serves "This is my license plate!".
+3. After the plate is claimed (any way, also when returning from Google), `bumperchat_try_claim_and_redirect()`
    sends the draft from the new account with `bumperchat_plate_chat_send()` (same rate limits as other registered
    senders), empties the outbox first (so it goes out once), and lands on My chats (`chat.php`). A failed send puts the
    draft and the error back in the plate chat. A draft addressed to the account's own plate is dropped.
@@ -307,6 +310,14 @@ PHP 8 is required (`str_starts_with` is already used in `php/notify.php`; the ne
 code uses typed arguments and `hash_equals`).
 
 ## Default country (IP, headers, language)
+
+Plate entry pages (`bumperchat/index.php` converter, `claim.php`, `bumperchat/pending_send.php`) show, top to bottom:
+the plate field, the explanation (format / country rules), then the country list. On phones the plate no longer
+stretches to a tall block (the 240px flex-basis of `.bc-plate-shell` became its height in the stacked column).
+There is no "Three parts" preview box under the plate any more (removed from `claim.php`, `pending_send.php`,
+the start-page converter and the "message a car" form on `chat.php`). A plate that does not fit gets a red border on
+the plate itself; after Next the server shows the error in the flash at the top. The live "already in use" check still
+shows its action buttons (`#bcTakenActions`).
 
 The homepage converter and `claim.php` preselect a country with
 `bumperchat_default_country()`. The visitor can always change it. A code is

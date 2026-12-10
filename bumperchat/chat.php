@@ -166,7 +166,7 @@ if ($wanted !== '') {
     <link rel="icon" type="image/x-icon" href="../img/favicon.ico">
     <link href="/css/inter.css" rel="stylesheet">
     <link rel="stylesheet" href="../css/newstyle.css">
-    <link rel="stylesheet" href="../css/bumperchat.css?v=15">
+    <link rel="stylesheet" href="../css/bumperchat.css?v=17">
 </head>
 <body class="bc-body">
     <?php echo bumperchat_header($user); ?>
@@ -301,10 +301,6 @@ if ($wanted !== '') {
                 ]); ?>
                 <button class="btn btn-primary bc-next" type="submit" id="bcNext"><?php echo t('bc.lookup'); ?></button>
             </div>
-            <div class="bc-result" id="bcResult">
-                <span class="bc-result-label"><?php echo t('bc.your_words'); ?></span>
-                <output id="bcWords" class="bc-words" for="bcPlate" aria-live="polite"><?php echo t('bc.js_type_plate'); ?></output>
-            </div>
             <p class="bc-suggest" id="bcSuggest" hidden></p>
             <noscript><p class="bc-meta"><?php echo t('bc.claim_nojs'); ?></p></noscript>
             <p class="bc-meta"><a href="pending_send.php"><?php echo t('pending.leave_message'); ?></a> · <a href="index.php#formats"><?php echo t('bc.how_plate'); ?></a> · <a href="help.php"><?php echo t('bc.help_link'); ?></a></p>
@@ -318,8 +314,6 @@ if ($wanted !== '') {
     </footer>
 <?php echo i18n_js([
     'bc_example'        => 'bc.js_example',
-    'bc_type_plate'     => 'bc.js_type_plate',
-    'bc_no_fit'         => 'bc.js_no_fit',
     'bc_plate_invalid'  => 'bc.plate_invalid',
     'bc_format_inline'  => 'bc.plate_format_inline',
     'bc_plate_prefix_hint' => 'bc.plate_prefix_hint',
@@ -335,6 +329,6 @@ if ($wanted !== '') {
     window.BC_CHAT_FORM = true;      // compact country icon + dropdown
     window.BC_COUNTRY_EXPLICIT = <?php echo json_encode($country_explicit || $plate !== ''); ?>;
     </script>
-    <script src="../js/bumperchat.js?v=12"></script>
+    <script src="../js/bumperchat.js?v=14"></script>
 </body>
 </html>
