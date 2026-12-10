@@ -80,8 +80,24 @@ No column records where an account was first registered, so it is read from what
 | owns only Bumperchat plates | Bumperchat | `bumperchat/chat.php` |
 | owns nothing, has a Bumperchat free month in `billing_trials` | Bumperchat | `bumperchat/chat.php` (plate registration when no plate) |
 | owns nothing, no Bumperchat markers | 3wordID | `3wid_list.php` |
+| owns nothing, created on Bumperchat (`google_users.signup_source = 'bumperchat'`) | Bumperchat | `bumperchat/chat.php` (its empty chats, not plate registration) |
 
 A Google account created by a Bumperchat login itself counts as Bumperchat for that first login.
+
+### Create account on the Bumperchat login (`bumperchat/register.php`)
+
+The Bumperchat login has a "Create account" choice under the form. It opens `bumperchat/register.php`:
+email + password (one password field, bot check, no verification email, so no SMTP needed), plus the same
+"Continue with Google" button as the login page. The new account is switched on (privacy consent) and recorded
+as created on Bumperchat, and the visitor lands on the Bumperchat chats. No plate is claimed: claiming stays on
+the claim path, and chatting to a plate stays on the plate chat.
+
+The origin is stored in `google_users.signup_source` (optional SQL:
+`sql/2026-12-09_bumperchat_signup_source.sql`, same column on `google_users_deleted`). It is set by
+`bumperchat/register.php`, `bumperchat/reply_register.php` and a new Google account through Bumperchat
+(`login/welcome.php`). Until the SQL has run, only the session that created the account remembers it, so that
+first visit lands in Bumperchat, but a later login of an account without a plate is read as a 3wordID account.
+An account that owns a normal 3WordID stays a 3wordID account.
 A page the visitor asked for on the Bumperchat login (`next`: claim a plate, a plate chat, leave a message) is
 still honoured for a 3wordID account; a `next` made up from leftover claim state is not.
 `bumperchat_route_chat_only()` applies the same rule on `3wid_list.php`, `3wid_add.php`, `3wid_3wid.php` and

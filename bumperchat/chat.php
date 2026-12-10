@@ -26,7 +26,10 @@ if ((int) ($user['privacy_consent'] ?? 0) !== 1) {
 }
 
 // Chat view is only for accounts that already claimed a licence plate.
-if (function_exists('bumperchat_user_has_plate') && !bumperchat_user_has_plate($user)) {
+// An account created on Bumperchat through "Create account" has no plate yet and still sees
+// its (empty) chats here, with the "message a car" box below.
+if (function_exists('bumperchat_user_has_plate') && !bumperchat_user_has_plate($user)
+    && !bumperchat_signup_is_bumperchat($user)) {
     bumperchat_set_notice('bc.first_register_plate');
     header('Location: claim.php');
     exit;

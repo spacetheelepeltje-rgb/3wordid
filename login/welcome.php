@@ -116,6 +116,10 @@ if ($from_bumperchat) {
     // 3wordid.com still goes to the main-site list page below.
     bumperchat_mark_session(bumperchat_normalize_words((string) (bumperchat_claim_state()['words'] ?? '')));
     $bc_next = bumperchat_safe_next((string) ($oauth_return['next'] ?? ''), '');
+    if ($google_just_created) {
+        // A new Google account created through Bumperchat is a Bumperchat account, also later.
+        bumperchat_remember_signup_source($conn, (int) $userId, 'bumperchat');
+    }
     $row = function_exists('db_3wordid_get_google_user') ? db_3wordid_get_google_user($userId) : null;
     if (!$row) {
         $row = ['id' => $userId];

@@ -46,6 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $result = email_auth_register($conn, $email_value, $password, $password);
         if ($result['user_id'] > 0) {
             bumperchat_activate_user($conn, (int) $result['user_id']);
+            bumperchat_remember_signup_source($conn, (int) $result['user_id'], 'bumperchat');
             establish_user_session($conn, $result['user_id'], $email_value);
             bumperchat_mark_session('');
             $user = current_user_from_session($conn);
