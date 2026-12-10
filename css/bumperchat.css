@@ -38,11 +38,8 @@
 .bc-input:focus { outline: 2px solid var(--navy); outline-offset: 1px; }
 .bc-plate { text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; }
 .bc-rule { color: var(--slate); font-size: 14px; line-height: 1.5; margin: 2px 0 14px; }
-.bc-result { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: #F3F1EC; border-radius: 12px; padding: 12px 14px; }
-.bc-result-label { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
-.bc-words { flex: 1; min-width: 180px; font-weight: 700; font-size: 18px; color: var(--slate); }
-.bc-words.is-ok { color: var(--navy); }
-.bc-words.is-bad { color: #9B1C1C; font-size: 14px; font-weight: 600; }
+/* Start-page converter: action buttons under the country list (no preview box any more) */
+.bc-converter-actions { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
 
 .bc-format-list { list-style: none; margin: 4px 0 0; padding: 0; }
 .bc-format-row { border-top: 1px solid #F0EEE8; padding: 14px 0; }
@@ -120,7 +117,8 @@
 .bc-country-rules[hidden] { display: none !important; }
 .bc-country-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
 .bc-wrap-narrow { max-width: 520px; }
-.bc-result { margin: 12px 0 16px; }
+.bc-converter-actions { margin: 12px 0 0; }
+.bc-converter-actions:not(:has(> :not([hidden]))) { display: none; }
 
 @media (max-width: 800px) {
   .bc-flow { font-size: 12px; }
@@ -194,7 +192,6 @@
 .bc-pending-msg { width: 100%; min-height: 120px; resize: vertical; margin-top: 4px; }
 .bc-pending-remaining { margin: 10px 0 14px; font-size: 14px; color: var(--slate); }
 .bc-flash.is-ok { background: #E6F6EA; color: #1B6B34; }
-.bc-result { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .bc-pill.bc-pending-waiting { background: #F3F0E8; color: #7A6A3A; }
 .bc-pill.bc-pending-delivered { background: #E7F0FF; color: #1A4D9E; }
 .bc-pill.bc-pending-read { background: #E6F6EA; color: #1B6B34; }

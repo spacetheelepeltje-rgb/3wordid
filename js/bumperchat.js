@@ -575,7 +575,7 @@
         function txt(o) { return (o && (o[lang] || o.en)) || ''; }
 
         var select = $('bcCountry'), region = $('bcRegion'), regionWrap = $('bcRegionWrap');
-        var plate = $('bcPlate'), out = $('bcWords'), rule = $('bcRule'), useBtn = $('bcUse');
+        var plate = $('bcPlate'), rule = $('bcRule'), useBtn = $('bcUse');
         var leaveBtn = $('bcLeaveMsg');
         var claimBase = (useBtn && useBtn.getAttribute('data-claim')) || 'claim.php';
         var pendingBase = (leaveBtn && leaveBtn.getAttribute('data-pending')) || 'pending_send.php';
@@ -629,18 +629,6 @@
                         update();
                     });
                     suggest.appendChild(sbtn);
-                }
-            }
-            if (out) {
-                if (!plate || plate.value.trim() === '') {
-                    out.textContent = tr('bc_type_plate', 'Type your plate to see its three parts.');
-                    out.classList.remove('is-ok', 'is-bad');
-                } else if (linkWords) {
-                    out.textContent = linkWords;
-                    out.classList.add('is-ok'); out.classList.remove('is-bad');
-                } else {
-                    out.textContent = tr('bc_no_fit', 'This plate does not fit the rule. Type it as printed, with spaces or dashes between the groups.');
-                    out.classList.add('is-bad'); out.classList.remove('is-ok');
                 }
             }
             if (useBtn || leaveBtn) {
@@ -714,7 +702,7 @@
         }
 
         var select = $('bcCountry'), region = $('bcRegion'), regionWrap = $('bcRegionWrap');
-        var plate = $('bcPlate'), out = $('bcWords'), hint = $('bcPlateHint');
+        var plate = $('bcPlate'), hint = $('bcPlateHint');
         var shell = $('bcPlateShell'), cc = $('bcPlateCc'), legend = $('bcPlateLegend');
         var prefixEl = $('bcPlatePrefix'), prefixHint = $('bcPlatePrefixHint');
         var next = $('bcNext'), showBtn = $('bcShowCountry'), suggest = $('bcSuggest');
@@ -794,24 +782,6 @@
                 shell.classList.toggle('is-ok', ok);
                 shell.classList.toggle('is-bad', !!(plate && plate.value.trim() !== '' && !ok));
             }
-            if (out) {
-                if (!plate || plate.value.trim() === '') {
-                    out.textContent = tr('bc_type_plate', 'Type your plate to see its three parts.');
-                    out.classList.remove('is-ok', 'is-bad');
-                } else if (ok) {
-                    out.textContent = words;
-                    out.classList.add('is-ok'); out.classList.remove('is-bad');
-                } else if (needsRegion) {
-                    out.textContent = tr('bc_err_region', 'Choose a state or province.');
-                    out.classList.add('is-bad'); out.classList.remove('is-ok');
-                } else if (c) {
-                    out.textContent = trv('bc_plate_invalid', 'This does not look like a {country} plate. {country} plates look like {example}.', {
-                        country: txt(c.name) || c.code,
-                        example: plateExample(c)
-                    });
-                    out.classList.add('is-bad'); out.classList.remove('is-ok');
-                }
-            }
             if (next) next.disabled = !ok;
             if (root.BC_CLAIM_FORM && !root.BC_PENDING_FORM) {
                 var card = $('bcTakenCard');
@@ -885,7 +855,8 @@
                 box = document.createElement('div');
                 box.id = 'bcTakenActions';
                 box.className = 'bc-taken-actions';
-                if (out && out.parentNode) out.parentNode.appendChild(box);
+                var form = $('bcClaimForm');
+                if (form) form.appendChild(box);
                 else return;
             }
             while (box.firstChild) box.removeChild(box.firstChild);
@@ -922,14 +893,14 @@
             box.hidden = false;
         }
         function showTaken(words, exists) {
-            if (!out || out.textContent !== words) return;
+            // The preview box is gone: a changed plate makes the answer stale.
+            var c = current();
+            var now = (c && plate) ? plateToWords(c, plate.value, region && region.value) : '';
+            if (now !== words) return;
             if (!exists) {
                 clearTakenActions();
                 return;
             }
-            out.textContent = trv('bc_taken', '"{words}" is already in use', { words: words }) + '. ' +
-                tr('bc_taken_p', 'Someone already uses these three parts.');
-            out.classList.add('is-bad'); out.classList.remove('is-ok');
             if (shell) { shell.classList.remove('is-ok'); shell.classList.add('is-bad'); }
             var card = $('bcTakenCard');
             if (card && !card.hidden && card.getAttribute('data-words') === words) {

@@ -150,6 +150,19 @@ foreach (['en' => 'three words', 'nl' => 'drie woorden', 'fr' => 'trois mots', '
     expect("$l: no Bumperchat text says '$bad'", $hits, 0);
 }
 
+// --- No "Three parts" preview box under the plate
+foreach (['bumperchat/claim.php', 'bumperchat/pending_send.php', 'bumperchat/index.php', 'bumperchat/chat.php'] as $f) {
+    $src = src($f);
+    expect("$f: no preview box", strpos($src, 'bc-result') === false && strpos($src, 'bcWords') === false && strpos($src, "t('bc.your_words')") === false, true);
+}
+expect('js: nothing fills a preview output', strpos(src('js/bumperchat.js'), 'bcWords') === false, true);
+expect('css: preview styles removed', strpos(src('css/bumperchat.css'), '.bc-words') === false && strpos(src('css/bumperchat.css'), '.bc-result') === false, true);
+foreach (['en', 'nl', 'fr', 'es'] as $l) {
+    $s = src("lang/$l.php");
+    expect("$l: unused preview keys removed", strpos($s, "'bc.your_words' =>") === false && strpos($s, "'bc.js_type_plate' =>") === false, true);
+}
+expect('claim.php keeps the live taken actions container', strpos(src('bumperchat/claim.php'), 'id="bcTakenActions"') !== false, true);
+
 // --- 3wordID side untouched
 foreach (['3wid_list.php', '3wid_list_messages.php', '3wid_add.php', '3wid_settings.php'] as $f) {
     expect("$f still says nothing about chats rename", strpos(src($f), 'bc.chat_h1') === false, true);

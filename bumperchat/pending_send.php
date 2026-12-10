@@ -169,7 +169,7 @@ $action_token = get_action_token();
     <link rel="icon" type="image/x-icon" href="../img/favicon.ico">
     <link href="/css/inter.css" rel="stylesheet">
     <link rel="stylesheet" href="../css/newstyle.css">
-    <link rel="stylesheet" href="../css/bumperchat.css?v=16">
+    <link rel="stylesheet" href="../css/bumperchat.css?v=17">
 </head>
 <body class="bc-body">
     <?php echo bumperchat_header($user); ?>
@@ -267,21 +267,6 @@ $action_token = get_action_token();
             </div>
 
             <noscript><p class="bc-meta"><?php echo t('bc.claim_nojs'); ?></p></noscript>
-            <div class="bc-result" id="bcResult">
-                <span class="bc-result-label"><?php echo t('bc.your_words'); ?></span>
-                <output id="bcWords" class="bc-words<?php echo $plate_ok ? ' is-ok' : ($plate !== '' ? ' is-bad' : ''); ?>" for="bcPlate" aria-live="polite"><?php
-                    if ($plate_ok) {
-                        echo bc_e($show_words);
-                    } elseif ($plate !== '' && $chosen) {
-                        echo t('bc.plate_invalid', [
-                            'country' => bumperchat_text($chosen['name']),
-                            'example' => $example,
-                        ]);
-                    } else {
-                        echo t('bc.js_type_plate');
-                    }
-                ?></output>
-            </div>
             <p class="bc-suggest" id="bcSuggest" hidden></p>
 
             <?php if (count($user_wids) > 1): ?>
@@ -323,8 +308,6 @@ $action_token = get_action_token();
     </footer>
 <?php echo i18n_js([
     'bc_example'        => 'bc.js_example',
-    'bc_type_plate'     => 'bc.js_type_plate',
-    'bc_no_fit'         => 'bc.js_no_fit',
     'bc_plate_invalid'  => 'bc.plate_invalid',
     'bc_format_inline'  => 'bc.plate_format_inline',
     'bc_plate_prefix_hint' => 'bc.plate_prefix_hint',
@@ -341,6 +324,6 @@ $action_token = get_action_token();
     window.BC_DEFAULT_COUNTRY = <?php echo json_encode($selected); ?>;
     window.BC_COUNTRY_EXPLICIT = <?php echo json_encode($country_explicit || !empty($prefill['country']) || $plate !== ''); ?>;
 </script>
-<script src="../js/bumperchat.js?v=13"></script>
+<script src="../js/bumperchat.js?v=14"></script>
 </body>
 </html>

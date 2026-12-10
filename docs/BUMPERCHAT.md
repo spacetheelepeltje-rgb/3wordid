@@ -314,6 +314,10 @@ code uses typed arguments and `hash_equals`).
 Plate entry pages (`bumperchat/index.php` converter, `claim.php`, `bumperchat/pending_send.php`) show, top to bottom:
 the plate field, the explanation (format / country rules), then the country list. On phones the plate no longer
 stretches to a tall block (the 240px flex-basis of `.bc-plate-shell` became its height in the stacked column).
+There is no "Three parts" preview box under the plate any more (removed from `claim.php`, `pending_send.php`,
+the start-page converter and the "message a car" form on `chat.php`). A plate that does not fit gets a red border on
+the plate itself; after Next the server shows the error in the flash at the top. The live "already in use" check still
+shows its action buttons (`#bcTakenActions`).
 
 The homepage converter and `claim.php` preselect a country with
 `bumperchat_default_country()`. The visitor can always change it. A code is
