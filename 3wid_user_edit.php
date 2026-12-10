@@ -1,6 +1,7 @@
 <?php
 require_once 'php/functions.php';
 require_once 'login/config.php';
+require_once 'php/admin_user_delete.php';
 
 $data = current_user_from_session($conn);
 
@@ -79,6 +80,31 @@ function db_3wordid_admin_update_user($id, $changes, $editable) {
         error_log('admin updated user ' . $id . ': ' . implode(', ', array_keys($changes)));
     }
     return $ok;
+}
+
+// Delete user: the confirm step is GET ?id=N&confirm_delete=1; the delete itself is this POST.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['do'] ?? '') === 'delete_user') {
+    $del_id = (int)($_POST['id'] ?? 0);
+    if (!check_action_token($_POST['action_token'] ?? '')) {
+        header('Location: 3wid_user_list.php?message=' . rawurlencode(t_plain('ue.session')));
+        exit;
+    }
+    if ($del_id === $admin_id) {
+        header('Location: 3wid_user_edit.php?id=' . $del_id . '&message=' . rawurlencode(t_plain('ue.delete_self')));
+        exit;
+    }
+    $res = admin_delete_user($conn, $del_id);
+    if ($res['ok']) {
+        header('Location: 3wid_user_list.php?message=' . rawurlencode(t_plain('ue.deleted', ['id' => $del_id])));
+        exit;
+    }
+    if ($res['error'] === 'not_found') {
+        header('Location: 3wid_user_list.php?message=' . rawurlencode(t_plain('u3.not_found')));
+        exit;
+    }
+    $err_key = in_array($res['error'], ['self', 'admin'], true) ? 'ue.delete_self' : 'ue.delete_failed';
+    header('Location: 3wid_user_edit.php?id=' . $del_id . '&message=' . rawurlencode(t_plain($err_key)));
+    exit;
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -209,6 +235,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $edit_id = (int)($_GET['id'] ?? 0);
 $message = isset($_GET['message']) ? (string)$_GET['message'] : '';
+$confirm_delete = isset($_GET['confirm_delete']) && (int)$_GET['confirm_delete'] === 1 && $edit_id !== $admin_id;
 
 $user = db_3wordid_get_google_user($edit_id);
 if (!$user) {
@@ -367,6 +394,12 @@ if (!$user) {
       textarea { min-height: 90px; resize: vertical; }
       .hint { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
       .form-actions { display: flex; gap: 10px; margin-top: 22px; flex-wrap: wrap; }
+      .btn-danger { background: var(--danger); color: #fff; }
+      .btn-danger:hover { background: #7f1616; color: #fff; }
+      .btn-danger-ghost { background: var(--white); color: var(--danger); border-color: #E7C9C9; margin-left: auto; }
+      .btn-danger-ghost:hover { background: #FDF3F3; color: var(--danger); }
+      .confirm-delete h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+      .confirm-delete .form-actions { margin-top: 18px; }
       .site-footer {
         border-top: 1px solid var(--line);
         padding: 18px 28px 28px;
@@ -400,13 +433,28 @@ if (!$user) {
 </header>
 
 <main class="page">
+    <?php if (!$confirm_delete) { ?>
     <p class="eyebrow"><?php echo t('ue.admin'); ?></p>
     <h1><?php echo t('ue.h1', ['id' => (int)$user['id']]); ?></h1>
     <p class="subhead"><?php echo t('ue.subhead'); ?></p>
+    <?php } ?>
 
     <?php if ($message !== '') { ?>
         <div class="flash"><?php echo htmlspecialchars($message); ?></div>
     <?php } ?>
+
+    <?php if ($confirm_delete) { ?>
+    <div class="panel confirm-delete">
+        <h2><?php echo t('ue.delete_confirm', ['id' => (int)$user['id']]); ?></h2>
+        <form method="post" action="3wid_user_edit.php" class="form-actions">
+            <input type="hidden" name="action_token" value="<?php echo htmlspecialchars($action_token); ?>">
+            <input type="hidden" name="id" value="<?php echo (int)$user['id']; ?>">
+            <input type="hidden" name="do" value="delete_user">
+            <button class="btn btn-danger" type="submit"><?php echo t('ue.delete'); ?></button>
+            <a class="btn btn-ghost" href="3wid_user_edit.php?id=<?php echo (int)$user['id']; ?>"><?php echo t('common.cancel'); ?></a>
+        </form>
+    </div>
+    <?php } else { ?>
 
     <form class="panel" method="post" action="3wid_user_edit.php">
         <input type="hidden" name="action_token" value="<?php echo htmlspecialchars($action_token); ?>">
@@ -460,6 +508,9 @@ if (!$user) {
             <button class="btn btn-primary" type="submit"><?php echo t('ue.save'); ?></button>
             <a class="btn btn-ghost" href="3wid_user_3wids.php?user_id=<?php echo (int)$user['id']; ?>"><?php echo t('ue.user_3wids'); ?></a>
             <a class="btn btn-ghost" href="3wid_user_list.php"><?php echo t('u3.back'); ?></a>
+            <?php if ((int)$user['id'] !== $admin_id) { ?>
+            <a class="btn btn-danger-ghost delete-user" href="3wid_user_edit.php?id=<?php echo (int)$user['id']; ?>&amp;confirm_delete=1"><?php echo t('ue.delete'); ?></a>
+            <?php } ?>
         </div>
     </form>
 
@@ -479,6 +530,7 @@ if (!$user) {
             <?php } ?>
         </div>
     </div>
+    <?php } ?>
 </main>
 
 <footer class="site-footer">

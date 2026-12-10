@@ -619,6 +619,11 @@ The URL, notification, and chat for these words will be removed. This cannot be 
     'ue.save' => 'Save user',
     'ue.other' => 'Other details (read-only)',
     'ue.empty' => '(empty)',
+    'ue.delete' => 'Delete user',
+    'ue.delete_confirm' => 'Delete user {id}?',
+    'ue.deleted' => 'User {id} deleted.',
+    'ue.delete_self' => 'The admin account cannot be deleted.',
+    'ue.delete_failed' => 'User not deleted, see the error log.',
 
     // ---- aa
     'aa.title' => '3WordID — All 3WordIDs',
