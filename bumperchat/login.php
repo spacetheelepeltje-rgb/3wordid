@@ -17,7 +17,7 @@ header('X-Frame-Options: DENY');
 $next = bumperchat_safe_next((string) ($_POST['next'] ?? $_GET['next'] ?? ''), '');
 if ($next === 'index.php') {
     // Homepage sign-in should open the chat inbox, not return to the landing page.
-    $next = 'chat.php';
+    $next = 'list_messages.php';
 }
 // The page the visitor really asked for. The fallback below (leftover claim state) is not a
 // request: a 3wordID account then lands on its 3wordID list (bumperchat_after_login_redirect).
@@ -26,7 +26,7 @@ if ($next === '' || $next === 'login.php') {
     $state = bumperchat_claim_state();
     $next = bumperchat_normalize_words((string) ($state['words'] ?? '')) !== ''
         ? 'claim_register.php'
-        : ((string) ($state['country'] ?? '') !== '' ? 'claim.php' : 'chat.php');
+        : ((string) ($state['country'] ?? '') !== '' ? 'claim.php' : 'list_messages.php');
 }
 
 $user = current_user_from_session($conn);
@@ -47,7 +47,7 @@ function bc_e($s): string { return htmlspecialchars((string) $s, ENT_QUOTES, 'UT
 function bc_login_self(string $next, array $extra = []): string
 {
     $qs = [];
-    if ($next !== '' && $next !== 'chat.php') {
+    if ($next !== '' && $next !== 'list_messages.php') {
         $qs['next'] = $next;
     }
     $qs += $extra;

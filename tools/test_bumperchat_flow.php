@@ -145,9 +145,9 @@ expect('path', $opts['path'], '/');
 // --- login return URL allow-list ---
 expect('next claim', bumperchat_safe_next('claim.php'), 'claim.php');
 expect('next plate qs', bumperchat_safe_next('claim_plate.php?country=NL'), 'claim_plate.php?country=NL');
-expect('next reject abs', bumperchat_safe_next('https://evil.example/'), 'chat.php');
-expect('next reject path', bumperchat_safe_next('../login/email_login.php'), 'chat.php');
-expect('next reject scheme', bumperchat_safe_next('//evil.example/'), 'chat.php');
+expect('next reject abs', bumperchat_safe_next('https://evil.example/'), 'list_messages.php');
+expect('next reject path', bumperchat_safe_next('../login/email_login.php'), 'list_messages.php');
+expect('next reject scheme', bumperchat_safe_next('//evil.example/'), 'list_messages.php');
 expect('next empty fallback', bumperchat_safe_next('', 'index.php'), 'index.php');
 expect('next login', bumperchat_safe_next('login.php'), 'login.php');
 expect('next dispute', bumperchat_safe_next('dispute.php'), 'dispute.php');

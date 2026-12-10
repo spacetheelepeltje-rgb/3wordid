@@ -169,7 +169,7 @@ $action_token = get_action_token();
     <link rel="icon" type="image/x-icon" href="../img/favicon.ico">
     <link href="/css/inter.css" rel="stylesheet">
     <link rel="stylesheet" href="../css/newstyle.css">
-    <link rel="stylesheet" href="../css/bumperchat.css?v=17">
+    <link rel="stylesheet" href="../css/bumperchat.css?v=18">
 </head>
 <body class="bc-body">
     <?php echo bumperchat_header($user); ?>
@@ -299,7 +299,7 @@ $action_token = get_action_token();
         </form>
         <?php endif; ?>
 
-        <p class="bc-back"><a href="chat.php"><?php echo t('pending.back_chats'); ?></a> · <a href="index.php"><?php echo t('bc.back_home'); ?></a></p>
+        <p class="bc-back"><a href="list_messages.php"><?php echo t('pending.back_chats'); ?></a> · <a href="index.php"><?php echo t('bc.back_home'); ?></a></p>
     </main>
 
     <footer class="site-footer">
@@ -324,6 +324,6 @@ $action_token = get_action_token();
     window.BC_DEFAULT_COUNTRY = <?php echo json_encode($selected); ?>;
     window.BC_COUNTRY_EXPLICIT = <?php echo json_encode($country_explicit || !empty($prefill['country']) || $plate !== ''); ?>;
 </script>
-<script src="../js/bumperchat.js?v=14"></script>
+<script src="../js/bumperchat.js?v=15"></script>
 </body>
 </html>

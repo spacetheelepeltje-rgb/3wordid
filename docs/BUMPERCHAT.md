@@ -16,7 +16,7 @@ Bumperchat is a second front door to 3WordID for licence plates: **chat only**, 
 | `bumperchat/help.php` | Help page (logging in, leaving messages, country picker, claiming, chat view, deleting). Texts are `bch.*` in `lang/*.php`. Linked from the header (help icon), the footer and the chat page. |
 | `bumperchat/google_details.php` | After a Bumperchat Google login, new sign-ups (and existing Google users who have never completed these) fill in phone, SMS consent, optional reseller code and "Stay logged in". Stays inside Bumperchat. |
 | `bumperchat/account.php` | Logged-in Bumperchat account page: email and phone are shown decrypted and can be edited; saving re-encrypts them. Plate-only accounts are sent here instead of the main settings page. |
-| `bumperchat/chat.php` | "My chats": the user's 3WordIDs with their message counts; "Open chat" opens the existing chat (`3wid_list_messages.php`). Shows the status of the plate they came for and a box to message another car. |
+| `bumperchat/list_messages.php` | "My chats" (`bumperchat/chat.php` is only a redirect to it): the user's 3WordIDs with their message counts; "Open chat" opens the existing chat (`3wid_list_messages.php`). Shows the status of the plate they came for and a box to message another car. |
 | `bumperchat/logout.php` | Log out (also deletes the remember-me cookie), back to the Bumperchat page. |
 | `bumperchat/plate_formats.json` | The plate rules (see `docs/PLATE_FORMATS.md`). |
 
@@ -41,7 +41,7 @@ Bumperchat is a second front door to 3WordID for licence plates: **chat only**, 
 
 A Bumperchat login is marked **in the session only**: `$_SESSION['bumperchat'] = ['words' => ..., 'at' => ...]`
 (set by `bumperchat/login.php` and `claim_register.php` right after `establish_user_session()`). For a
-**Bumperchat account** (see "Where an account lands" below) `3wid_list.php` redirects to `bumperchat/chat.php`,
+**Bumperchat account** (see "Where an account lands" below) `3wid_list.php` redirects to `bumperchat/list_messages.php`,
 so every existing "My 3WordIDs" / back link and every redirect to the list (chat top bar, delete, toggle,
 consent) lands on the Bumperchat chats page instead. A **3wordID account** is never redirected: it keeps the
 3wordID list, also after a Bumperchat login, and opening the list clears the flag and the Bumperchat context.
@@ -77,10 +77,10 @@ No column records where an account was first registered, so it is read from what
 | Account | Origin | After login (3wordid.com or Bumperchat, Google or password) |
 |---|---|---|
 | owns at least one normal 3WordID (with or without plates) | 3wordID | `3wid_list.php` |
-| owns only Bumperchat plates | Bumperchat | `bumperchat/chat.php` |
-| owns nothing, has a Bumperchat free month in `billing_trials` | Bumperchat | `bumperchat/chat.php` (plate registration when no plate) |
+| owns only Bumperchat plates | Bumperchat | `bumperchat/list_messages.php` |
+| owns nothing, has a Bumperchat free month in `billing_trials` | Bumperchat | `bumperchat/list_messages.php` (plate registration when no plate) |
 | owns nothing, no Bumperchat markers | 3wordID | `3wid_list.php` |
-| owns nothing, created on Bumperchat (`google_users.signup_source = 'bumperchat'`) | Bumperchat | `bumperchat/chat.php` (its empty chats, not plate registration) |
+| owns nothing, created on Bumperchat (`google_users.signup_source = 'bumperchat'`) | Bumperchat | `bumperchat/list_messages.php` (its empty chats, not plate registration) |
 
 A Google account created by a Bumperchat login itself counts as Bumperchat for that first login.
 
@@ -98,7 +98,7 @@ the choice again. Create account is the claim flow, with the draft carried along
    placeholder). The same page serves "This is my license plate!".
 3. After the plate is claimed (any way, also when returning from Google), `bumperchat_try_claim_and_redirect()`
    sends the draft from the new account with `bumperchat_plate_chat_send()` (same rate limits as other registered
-   senders), empties the outbox first (so it goes out once), and lands on My chats (`chat.php`). A failed send puts the
+   senders), empties the outbox first (so it goes out once), and lands on My chats (`list_messages.php`). A failed send puts the
    draft and the error back in the plate chat. A draft addressed to the account's own plate is dropped.
 
 `bumperchat_after_login_redirect()` does not deliver a create draft early; an existing account that logs in during the
@@ -135,14 +135,25 @@ visitor message form, inactive / notification pages) use it for their back / hom
 `../3wid_list.php` or `login/options.php`. The only link in the other direction is the car icon on the main homepage
 search box (`https://bumperchat.com`).
 
-## Chat view: plate form and country
+## My chats, new message and plate help (`list_messages.php`, `compose.php`, `plate_help.php`)
 
-The "Message a car" box on `bumperchat/chat.php` uses the same plate face, formatter (`formatPlate` / `bumperchat_format_plate`)
-and validator as the claim flow, with a country icon button (globe + country code) that opens a hidden drop-down.
-Send is only enabled for a valid plate; it opens `pending_send.php` (which validates again on the server and handles claimed and
-unclaimed plates). The chosen country is remembered (session + `localStorage` `bcCountry`) and is the default on the home converter,
-claim, leave-a-message and chat pages. On the compose page (`3wid_messageform.php`) a recipient typed as a plate is converted to its
-three words (`bumperchat_plate_input_to_words()` on the server, `plateToWords` in the browser).
+`bumperchat/list_messages.php` is the Bumperchat copy of the list view of `3wid_list_messages.php` (chat top bar, conversation
+rows, compose icon), kept as its own page so Bumperchat and 3wordID never get mixed up. `bumperchat/chat.php` only redirects to it
+(query string kept), so old links, emails and the shared 3wordID pages that still send a Bumperchat session to `chat.php` keep
+working. Bumperchat extras: the per-plate trial / paid / payment-due pills and the "Pay with iDEAL" button (the rows of an expired
+plate lead to `pay.php`). There is no "My chats" icon on My chats, nor on the compose and help screens. A conversation still opens
+in the shared `3wid_list_messages.php` view (it is not duplicated); 3wordID accounts keep landing on `3wid_list.php`.
+
+The compose icon opens `compose.php`: the plate face + country icon button (same formatter and validator as the claim flow) and a
+live indicator under it: nothing while typing, "not a valid plate" once typing pauses or the field loses focus, "Registered plate"
+(green) or "Valid plate, not registered yet" for a valid plate (`3wid_exists.php`, rate limited per session; when the check fails
+the plate is still accepted). Continue opens `plate_chat.php`. A valid plate nobody registered can still be messaged
+(`pending_messages`); the indicator and `plate_chat.php` then say `bc.pending_notice`: "This message can be read once the license
+plate owner registers." The "?" next to the plate opens `plate_help.php`: the country rules (rule, format, examples, notes) of the
+chosen country plus all countries, with a way back to compose. The chosen country is remembered (session + `localStorage`
+`bcCountry`) and is the default on the home converter, claim, leave-a-message and compose pages. On the compose page of 3wordID
+(`3wid_messageform.php`) a recipient typed as a plate is converted to its three parts (`bumperchat_plate_input_to_words()` on
+the server, `plateToWords` in the browser). `tools/test_bumperchat_list_messages.php` covers the wiring.
 
 ## Why plate accounts could not message (chat_open)
 

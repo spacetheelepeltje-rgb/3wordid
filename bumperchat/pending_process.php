@@ -64,7 +64,7 @@ $owned = db_3wordid_owned_by($from_id, (int) $user['id']);
 if (!$owned) {
     error_log('pending_process: user ' . $user['id'] . ' tried to send from 3wid ' . $from_id);
     $_SESSION['pending_error'] = 'mp.session';
-    header('Location: chat.php');
+    header('Location: list_messages.php');
     exit;
 }
 

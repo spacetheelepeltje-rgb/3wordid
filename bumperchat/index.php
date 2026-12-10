@@ -34,7 +34,7 @@ function bc_e($s): string { return htmlspecialchars((string) $s, ENT_QUOTES, 'UT
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <link rel="stylesheet" href="../css/newstyle.css?v=2">
     <link rel="stylesheet" href="../css/home.css?v=2">
-    <link rel="stylesheet" href="../css/bumperchat.css?v=17">
+    <link rel="stylesheet" href="../css/bumperchat.css?v=18">
 </head>
 <body class="bc-body">
     <?php echo bumperchat_header($user); ?>
@@ -62,7 +62,7 @@ function bc_e($s): string { return htmlspecialchars((string) $s, ENT_QUOTES, 'UT
                     <?php if ($user): ?>
                         <?php $who = bumperchat_home_signed_in_text($user); ?>
                         <span class="bc-home-signedin">
-                            <a class="bc-home-who" href="chat.php"><?php echo $who !== '' ? bc_e($who) : t('bc.my_chats'); ?></a>
+                            <a class="bc-home-who" href="list_messages.php"><?php echo $who !== '' ? bc_e($who) : t('bc.my_chats'); ?></a>
                             <a class="bc-home-logout" href="logout.php"><?php echo t('bc.logout'); ?></a>
                         </span>
                     <?php else: ?>
@@ -82,7 +82,7 @@ function bc_e($s): string { return htmlspecialchars((string) $s, ENT_QUOTES, 'UT
             <!--
               EDIT THE ONBOARDING CARDS HERE (or their strings in lang/*.php).
               Keys: bc.steps_title, bc.step1_title / _text / _link … bc.step4_title / _text.
-              The trial and payment copy lives on claim.php, chat.php, pay.php and terms.php,
+              The trial and payment copy lives on claim.php, list_messages.php, pay.php and terms.php,
               not in these cards — change the card wording yourself if you want it mentioned here.
             -->
             <div class="steps bc-steps">
@@ -216,7 +216,7 @@ function bc_e($s): string { return htmlspecialchars((string) $s, ENT_QUOTES, 'UT
         sync();
     })();
 </script>
-<script src="../js/bumperchat.js?v=14"></script>
+<script src="../js/bumperchat.js?v=15"></script>
 
 </body>
 </html>

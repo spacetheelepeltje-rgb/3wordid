@@ -14,7 +14,7 @@ $next = bumperchat_safe_next((string) ($_GET['next'] ?? ''), '');
 
 $user = current_user_from_session($conn);
 if ($user) {
-    bumperchat_after_login_redirect($user, $next !== '' ? $next : 'chat.php');
+    bumperchat_after_login_redirect($user, $next !== '' ? $next : 'list_messages.php');
 }
 
 bumperchat_ctx_remember();

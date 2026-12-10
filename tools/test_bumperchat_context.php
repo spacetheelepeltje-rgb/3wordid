@@ -147,12 +147,12 @@ $user_dest = ['id' => 9];
 expect('BC Google, extras needed, no plate: extras form first', bumperchat_login_destination($user_dest, '', true, false, true), 'claim.php');
 expect('BC Google, extras needed, has plate: straight to chat', bumperchat_login_destination($user_dest, 'chat.php', false, true, true), 'chat.php');
 expect('BC Google, extras done, no plate: plate registration', bumperchat_login_destination($user_dest, '', false, false, false), 'claim.php');
-expect('BC Google, extras done, has plate: chat view', bumperchat_login_destination($user_dest, '', false, true, false), 'chat.php');
+expect('BC Google, extras done, has plate: chat view', bumperchat_login_destination($user_dest, '', false, true, false), 'list_messages.php');
 expect('BC Google, has plate, pending-message next kept', bumperchat_login_destination($user_dest, 'pending_send.php?words=ab+123+c', false, true, false), 'pending_send.php?words=ab+123+c');
 expect('BC Google, no plate: pending-message next still goes to claim', bumperchat_login_destination($user_dest, 'pending_send.php?words=ab+123+c', false, false, false), 'claim.php');
 expect('BC Google, no plate, mid-claim next kept', bumperchat_login_destination($user_dest, 'claim_register.php', false, false, false), 'claim_register.php');
 expect('unsafe next is dropped, no plate: claim', bumperchat_login_destination($user_dest, '../3wid_list.php', false, false, false), 'claim.php');
-expect('unsafe next is dropped, has plate: chat', bumperchat_login_destination($user_dest, '../3wid_list.php', false, true, false), 'chat.php');
+expect('unsafe next is dropped, has plate: chat', bumperchat_login_destination($user_dest, '../3wid_list.php', false, true, false), 'list_messages.php');
 
 $_SERVER['SCRIPT_NAME'] = '/login/welcome.php';
 expect('href from login/welcome.php prefixes /bumperchat/', bumperchat_href('claim.php'), '../bumperchat/claim.php');
@@ -176,7 +176,7 @@ expect('welcome Bumperchat success redirect is not the list page', $pos_bc_redir
 $bc_block = ($pos_bc !== false && $pos_list !== false) ? substr($welcome, $pos_bc, $pos_list - $pos_bc) : '';
 expect('welcome Bumperchat branch does not redirect to 3wid_list.php', $bc_block !== '' && strpos($bc_block, '3wid_list.php') === false, true);
 expect('claim page shows the flashed notice', strpos(src('bumperchat/claim.php'), 'bumperchat_take_notice') !== false && strpos(src('bumperchat/claim.php'), '$notice') !== false, true);
-expect('chat view refuses accounts with no plate', strpos(src('bumperchat/chat.php'), 'bumperchat_user_has_plate') !== false && strpos(src('bumperchat/chat.php'), 'bc.first_register_plate') !== false, true);
+expect('chat view refuses accounts with no plate', strpos(src('bumperchat/list_messages.php'), 'bumperchat_user_has_plate') !== false && strpos(src('bumperchat/list_messages.php'), 'bc.first_register_plate') !== false, true);
 $google = src('bumperchat/google.php');
 expect('google.php stores the return context', strpos($google, "'bumperchat' => 1") !== false, true);
 expect('google.php uses the existing Google client', strpos($google, 'createAuthUrl') !== false && strpos($google, 'login/config.php') !== false, true);
@@ -192,7 +192,7 @@ foreach (['3wid_list_messages.php', '3wid_message_view.php', '3wid_messageform.p
 foreach (['3wid_forward.php', '3wid_messageform_ext.php', '3wid_inactive.php', '3wid_notification.php', '3wid_privacy_consent.php', 'terms.php'] as $f) {
     expect("$f swaps the home link in Bumperchat context", strpos(src($f), "bumperchat/index.php") !== false, true);
 }
-expect('chat top bar helper is context aware', strpos(src('php/chat.php'), "bumperchat/chat.php") !== false, true);
+expect('chat top bar helper is context aware', strpos(src('php/chat.php'), "bumperchat/list_messages.php") !== false, true);
 expect('message form converts a typed plate on the server', strpos(src('3wid_messageform_process.php'), 'bumperchat_plate_input_to_words(') !== false, true);
 expect('plate-only guard on list', strpos(src('3wid_list.php'), 'bumperchat_route_chat_only($data)') !== false, true);
 
@@ -212,11 +212,11 @@ foreach (glob($root . '/*.php') as $f) {
 }
 
 // --- chat view: plate form with the shared formatter and a country icon button ---
-$chat = src('bumperchat/chat.php');
+$chat = src('bumperchat/compose.php');
 expect('chat form uses the shared plate face', strpos($chat, 'bumperchat_plate_face_html(') !== false, true);
 expect('chat form has the country icon button and hidden dropdown', strpos($chat, 'id="bcCountryBtn"') !== false && strpos($chat, 'id="bcCountryPop"') !== false && strpos($chat, 'id="bcCountryPop" hidden') !== false, true);
 expect('chat form no longer posts free text to 3wid_forward', strpos($chat, 'action="../3wid_forward.php"') === false, true);
-expect('chat form goes to the validating page', strpos($chat, 'action="pending_send.php"') !== false, true);
+expect('chat form goes to the validating page', strpos($chat, 'action="compose.php"') !== false, true);
 expect('chat form defaults to the remembered country', strpos($chat, 'bumperchat_remembered_country()') !== false, true);
 expect('js remembers the country', strpos(src('js/bumperchat.js'), 'saveCountry(') !== false, true);
 

@@ -103,7 +103,7 @@ $keys_ok = pii_email_keys_ready();
             <button class="btn btn-primary bc-full" type="submit"<?php echo $keys_ok ? '' : ' disabled'; ?>><?php echo t('acct.save'); ?></button>
         </form>
 
-        <p class="bc-back"><a href="chat.php"><?php echo t('bch.back_chats'); ?></a></p>
+        <p class="bc-back"><a href="list_messages.php"><?php echo t('bch.back_chats'); ?></a></p>
     </main>
 
     <footer class="site-footer">

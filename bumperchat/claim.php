@@ -134,7 +134,7 @@ if ($is_next) {
                     }
                     bumperchat_mark_session($words);
                     bumperchat_claim_state_clear();
-                    header('Location: chat.php');
+                    header('Location: list_messages.php');
                     exit;
                 }
             }
@@ -175,7 +175,7 @@ if ($check === null && $error === '' && $plate_ok && !$is_next && function_exist
                 }
                 bumperchat_mark_session($show_words);
                 bumperchat_claim_state_clear();
-                header('Location: chat.php');
+                header('Location: list_messages.php');
                 exit;
             }
         }
@@ -199,7 +199,7 @@ if ($check === null && $error === '' && $plate_ok && !$is_next && function_exist
     <link rel="icon" type="image/x-icon" href="../img/favicon.ico">
     <link href="/css/inter.css" rel="stylesheet">
     <link rel="stylesheet" href="../css/newstyle.css">
-    <link rel="stylesheet" href="../css/bumperchat.css?v=17">
+    <link rel="stylesheet" href="../css/bumperchat.css?v=18">
 </head>
 <body class="bc-body">
     <?php echo bumperchat_header($user); ?>
@@ -323,6 +323,6 @@ if ($check === null && $error === '' && $plate_ok && !$is_next && function_exist
     window.BC_DEFAULT_COUNTRY = <?php echo json_encode($default_country); ?>;
     window.BC_COUNTRY_EXPLICIT = <?php echo json_encode($country_explicit || $prefill['country'] !== '' || !empty($state['country'])); ?>;
 </script>
-<script src="../js/bumperchat.js?v=14"></script>
+<script src="../js/bumperchat.js?v=15"></script>
 </body>
 </html>

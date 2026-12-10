@@ -16,7 +16,7 @@ if (bumperchat_outbox_get() === null) {
 $user = current_user_from_session($conn);
 if ($user) {
     $url = bumperchat_outbox_deliver_after_login($user);
-    header('Location: ' . ($url !== '' ? $url : 'chat.php'));
+    header('Location: ' . ($url !== '' ? $url : 'list_messages.php'));
     exit;
 }
 bumperchat_outbox_start_create();

@@ -22,7 +22,7 @@ if (empty($_SESSION['csrf_token'])) {
 
 $user = current_user_from_session($conn);
 if ($user) {
-    bumperchat_after_login_redirect($user, 'chat.php', false, '');
+    bumperchat_after_login_redirect($user, 'list_messages.php', false, '');
 }
 
 $error = '';
@@ -44,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             establish_user_session($conn, $new_id, $email_value);
             bumperchat_claim_state_clear();
             bumperchat_mark_session('');
-            header('Location: chat.php', true, 303);
+            header('Location: list_messages.php', true, 303);
             exit;
         }
         $error = $result['error'] !== '' ? $result['error'] : 'reg.failed';

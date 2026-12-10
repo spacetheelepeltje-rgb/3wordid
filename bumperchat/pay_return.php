@@ -15,7 +15,7 @@ $user = current_user_from_session($conn);
 if (!$user) {
     $qs = (string) ($_SERVER['QUERY_STRING'] ?? '');
     $next = 'pay_return.php' . ($qs !== '' ? ('?' . $qs) : '');
-    header('Location: login.php?next=' . rawurlencode(bumperchat_safe_next($next, 'chat.php')));
+    header('Location: login.php?next=' . rawurlencode(bumperchat_safe_next($next, 'list_messages.php')));
     exit;
 }
 
@@ -77,7 +77,7 @@ if ($words !== '') {
             <?php endif; ?>
         </div>
 
-        <p class="bc-back"><a href="chat.php"><?php echo t('bc.pay_back_chats'); ?></a></p>
+        <p class="bc-back"><a href="list_messages.php"><?php echo t('bc.pay_back_chats'); ?></a></p>
     </main>
 
     <footer class="site-footer">
