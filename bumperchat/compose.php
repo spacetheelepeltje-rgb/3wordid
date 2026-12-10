@@ -2,8 +2,14 @@
 // Bumperchat "new message": the plate entry screen behind the compose icon of My chats
 // (list_messages.php). Same idea as the recipient field of 3wid_messageform.php: type the
 // plate, an indicator under it says whether the plate is valid and whether it is registered.
-// Continue opens plate_chat.php for that plate. A valid plate that nobody registered yet can
-// still be messaged (pending_messages); the indicator says when the owner can read it.
+// At the bottom of the screen, in the same place and look as on plate_chat.php, is the message
+// entry (text field + send button).
+// Send is greyed out while the plate is not valid or the message is empty. The form posts to
+// compose.php, which checks the plate and passes the POST on to plate_chat.php (307), so sending
+// behaves exactly as there: logged in,
+// the message goes out from the account; a plate nobody registered yet gets a pending message.
+// A valid plate that nobody registered yet can still be messaged (pending_messages); the
+// indicator says when the owner can read it.
 // The "?" next to the plate leads to plate_help.php (the full plate-syntax explanation).
 
 require_once __DIR__ . '/../php/functions.php';
@@ -25,25 +31,44 @@ bumperchat_mark_session(bumperchat_session_words());
 // Same formatter / validator / country list as claim.php and pending_send.php
 $formats = bumperchat_formats();
 $countries = $formats['countries'] ?? [];
-$country_explicit = strtoupper(trim((string) ($_GET['country'] ?? ''))) !== '';
-$selected = strtoupper(trim((string) ($_GET['country'] ?? '')));
+$req_country = (string) ($_POST['country'] ?? $_GET['country'] ?? '');
+$country_explicit = strtoupper(trim($req_country)) !== '';
+$selected = strtoupper(trim($req_country));
 if ($selected === '' || !bumperchat_country($selected)) {
     $selected = bumperchat_remembered_country();
     $country_explicit = false;
 }
 bumperchat_remember_country($selected);
 $chosen = bumperchat_country($selected);
-$region = strtoupper(trim((string) ($_GET['region'] ?? '')));
+$region = strtoupper(trim((string) ($_POST['region'] ?? $_GET['region'] ?? '')));
 $plate = (string) ($_GET['plate'] ?? '');
 if ($chosen && $plate !== '') {
     $plate = bumperchat_format_plate($chosen, $plate, $region);
 }
 
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
 $error = '';
+$draft = '';
 if ($chosen && isset($_GET['go'])) {
     $words = $plate !== '' ? bumperchat_plate_to_words($chosen, $plate, $region) : '';
     if ($words !== '' && !(!empty($chosen['regions']) && $region === '')) {
         header('Location: ' . bumperchat_plate_chat_url($words));
+        exit;
+    }
+}
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    // The plate is checked on the server. A valid plate is passed on to plate_chat.php (307 keeps
+    // the POST body: message, csrf), where the message is sent exactly as when it is typed there.
+    // The words go in the URL because plate_chat.php reads the plate from POST "words" or the query.
+    $plate = (string) ($_POST['plate'] ?? $plate);
+    $region = strtoupper(trim((string) ($_POST['region'] ?? $region)));
+    $draft = (string) ($_POST['message'] ?? '');
+    $words = ($chosen && trim($plate) !== '') ? bumperchat_plate_to_words($chosen, $plate, $region) : '';
+    if ($words !== '' && !(!empty($chosen['regions']) && $region === '')) {
+        header('Location: ' . bumperchat_plate_chat_url($words), true, 307);
         exit;
     }
     $error = (!empty($chosen['regions']) && $region === '' && $words !== '')
@@ -77,8 +102,8 @@ $help_url = 'plate_help.php?country=' . rawurlencode($selected);
   ));
 ?>
 <div class="chat-app">
+    <form id="bcComposeForm" method="post" action="compose.php" autocomplete="off" style="display:contents">
     <main class="chat-scroll">
-        <form id="bcComposeForm" method="get" action="compose.php" autocomplete="off">
             <?php if ($error !== ''): ?>
             <div class="pill-wrap"><span class="pill info" role="alert"><?php echo bc_e($error); ?></span></div>
             <?php endif; ?>
@@ -115,10 +140,17 @@ $help_url = 'plate_help.php?country=' . rawurlencode($selected);
                 </div>
                 <div class="f-status" id="bcPlateStatus" role="status" aria-live="polite"></div>
             </div>
-            <input type="hidden" name="go" value="1">
-            <button class="bc-cp-next" id="bcNext" type="submit"><?php echo t('bc.cp_next'); ?></button>
-        </form>
+            <?php echo bumperchat_csrf_field(); ?>
     </main>
+    <div class="composer bc-cp-composer">
+        <div class="c-row">
+            <div class="c-box">
+                <textarea name="message" id="message" class="c-text" rows="1" maxlength="5000" placeholder="<?php echo bc_e(t_plain('chat.type_message')); ?>" aria-label="<?php echo bc_e(t_plain('msg.message_label')); ?>"><?php echo bc_e($draft); ?></textarea>
+            </div>
+            <button type="submit" id="bcSend" class="send" aria-label="<?php echo bc_e(t_plain('common.send')); ?>" title="<?php echo bc_e(t_plain('common.send')); ?>"><?php echo chat_icon('send'); ?></button>
+        </div>
+    </div>
+    </form>
 </div>
 <?php echo i18n_js([
     'bc_plate_invalid'  => 'bc.plate_invalid',
@@ -144,6 +176,6 @@ $help_url = 'plate_help.php?country=' . rawurlencode($selected);
     })();
 </script>
 <script src="<?php echo chat_asset('../js/chat.js'); ?>"></script>
-<script src="../js/bumperchat.js?v=15"></script>
+<script src="../js/bumperchat.js?v=16"></script>
 </body>
 </html>

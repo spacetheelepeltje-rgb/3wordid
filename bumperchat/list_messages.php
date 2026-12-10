@@ -181,7 +181,8 @@ $single = count($rows) === 1 ? (string) $rows[0]['threeword'] : '';
       'avatar'  => $single !== '' ? chat_avatar($single) : '',
       'name'    => $single !== '' ? bc_e($single) : t('bc.chat_h1'),
       'sub'     => t_n('chat.conversations', $total),
-      'actions' => chat_tb_button('compose.php', 'compose', t_plain('chat.new_message')),
+      'actions' => chat_tb_button('compose.php', 'compose', t_plain('chat.new_message'))
+                   . chat_tb_button('logout.php', 'logout', t_plain('bc.logout')),
   ));
 ?>
 <div class="chat-app">

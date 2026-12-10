@@ -826,6 +826,15 @@
             }, 350);
         }
 
+        // Compose: the message entry under the plate. Send is greyed out while the plate is not
+        // valid or the message is empty. The form posts to compose.php, which checks the plate
+        // and passes the message on to plate_chat.php (which sends it exactly as when typed there).
+        var cmpSend = $('bcSend'), cmpMsg = $('bcComposeForm') ? $('bcComposeForm').querySelector('textarea[name=message]') : null;
+        var cmpOkWords = '';
+        function composeSend(words) {
+            cmpOkWords = words || '';
+            if (cmpSend) cmpSend.disabled = !cmpOkWords || !cmpMsg || String(cmpMsg.value || '').trim() === '';
+        }
         function validate() {
             var c = current();
             var formatted = c && plate ? formatPlate(c, plate.value, region && region.value) : (plate ? plate.value.toUpperCase().replace(/[^A-Z0-9]/g, '') : '');
@@ -851,6 +860,7 @@
                 checkTaken(ok ? words : '');
             }
             if (root.BC_COMPOSE_FORM) composeStatus(c, ok, words, needsRegion);
+            if (root.BC_COMPOSE_FORM) composeSend(ok ? words : '');
             if (root.BC_PENDING_FORM) {
                 var msg = $('bcPendingMsg');
                 var hasMsg = !msg || String(msg.value || '').trim() !== '';
@@ -1049,6 +1059,12 @@
             plate.addEventListener('input', validate);
             plate.addEventListener('blur', function () { cmpBlur = true; validate(); cmpBlur = false; });
         }
+        if (cmpMsg) cmpMsg.addEventListener('input', function () { composeSend(cmpOkWords); });
+        var cmpForm = root.BC_COMPOSE_FORM ? $('bcComposeForm') : null;
+        if (cmpForm) cmpForm.addEventListener('submit', function (e) {
+            // Enter in the plate field must not send while the plate is not valid or the message is empty
+            if (cmpSend && cmpSend.disabled) { e.preventDefault(); }
+        });
         var pendingMsg = $('bcPendingMsg');
         if (pendingMsg) pendingMsg.addEventListener('input', validate);
         fillRegions(current(), region && region.value);

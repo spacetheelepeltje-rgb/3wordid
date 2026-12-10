@@ -90,6 +90,16 @@ $changed = [];
 $touched = array_filter($changed, function ($f) { return strpos($f, '3wid_') === 0; });
 expect('no 3wid_* page is changed', array_values($touched), []);
 
+// --- follow-up: log out icon in My chats, inline message entry in compose ---
+expect('list has a log out icon to logout.php', has($list, "chat_tb_button('logout.php', 'logout', t_plain('bc.logout'))"), true);
+expect('logout page exists', src('bumperchat/logout.php') !== '', true);
+expect('compose has no Continue button any more', has($comp, 'bc-cp-next" id="bcNext"') || has($comp, "t('bc.cp_next')"), false);
+expect('compose has the message entry (textarea + send) like plate_chat', has($comp, 'class="composer bc-cp-composer"') && has($comp, 'id="message"') && has($comp, 'id="bcSend" class="send"'), true);
+expect('compose keeps the ? help and the live indicator', has($comp, 'id="bcHelp"') && has($comp, 'id="bcPlateStatus"'), true);
+expect('compose sends with the csrf token', has($comp, 'bumperchat_csrf_field()'), true);
+expect('compose no-JS fallback passes a valid plate on with 307', has($comp, 'true, 307)'), true);
+expect('js greys out send until plate valid and text typed', has($js, 'function composeSend(') && has($js, "cmpSend.disabled = !cmpOkWords"), true);
+
 // lang: new keys in all four languages, notice text, no "three words" wording
 $keys = ['bc.cp_title', 'bc.cp_next', 'bc.cp_help', 'bc.cp_checking', 'bc.cp_known', 'bc.cp_unknown', 'bc.cp_valid', 'bc.pending_notice', 'bc.ph_title', 'bc.ph_h'];
 foreach (['en', 'nl', 'fr', 'es'] as $l) {
