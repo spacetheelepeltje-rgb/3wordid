@@ -13,11 +13,11 @@ header('X-Frame-Options: DENY');
 
 function bc_e($s): string { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); }
 
-$next = bumperchat_safe_next((string) ($_POST['next'] ?? $_GET['next'] ?? ''), 'chat.php');
+$next = bumperchat_safe_next((string) ($_POST['next'] ?? $_GET['next'] ?? ''), 'list_messages.php');
 
 $user = current_user_from_session($conn);
 if (!$user) {
-    header('Location: login.php?next=' . rawurlencode('google_details.php' . ($next !== 'chat.php' ? '?next=' . rawurlencode($next) : '')));
+    header('Location: login.php?next=' . rawurlencode('google_details.php' . ($next !== 'list_messages.php' ? '?next=' . rawurlencode($next) : '')));
     exit;
 }
 

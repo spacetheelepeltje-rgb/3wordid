@@ -74,12 +74,12 @@ expect('shared rule sets the same line-height', strpos($shared, 'line-height: 1.
 expect('shared rule sets the same height', strpos($shared, 'height: 44px') !== false, true);
 expect('shared rule resets button UA font and margin', strpos($shared, 'font: inherit') !== false && strpos($shared, 'margin: 0') !== false, true);
 expect('no separate modal login CSS', strpos(file_get_contents($root . '/css/bumperchat.css'), 'bc-home-login-panel') === false, true);
-expect('signed-in slot is in the search-shell and links to chat and logout', strpos($index, 'bc-home-signedin') !== false && strpos($index, 'href="chat.php"') !== false && strpos($index, 'href="logout.php"') !== false, true);
+expect('signed-in slot is in the search-shell and links to chat and logout', strpos($index, 'bc-home-signedin') !== false && strpos($index, 'href="list_messages.php"') !== false && strpos($index, 'href="logout.php"') !== false, true);
 
 $login = file_get_contents($root . '/bumperchat/login.php');
 expect('login saves cookie only after a successful user_id', strpos($login, "if (\$result['user_id'] > 0)") !== false && strpos($login, 'bumperchat_ident_cookie_save($id_value)') !== false, true);
 expect('login does not save the password into the cookie', strpos($login, 'bumperchat_ident_cookie_save($password)') === false, true);
-expect('login remaps a homepage return to chat', strpos($login, "if (\$next === 'index.php')") !== false && strpos($login, "\$next = 'chat.php'") !== false, true);
+expect('login remaps a homepage return to chat', strpos($login, "if (\$next === 'index.php')") !== false && strpos($login, "\$next = 'list_messages.php'") !== false, true);
 expect('login prefills from the cookie', strpos($login, 'bumperchat_ident_cookie_read()') !== false, true);
 
 $who = bumperchat_home_signed_in_text(['full_name' => 'Jane Doe']);

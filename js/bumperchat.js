@@ -566,7 +566,7 @@
 
     document.addEventListener('DOMContentLoaded', function () {
         if (root.BC_LIB_ONLY) { return; } // another page only wants formatPlate / plateToWords / inferCountry
-        if (root.BC_CLAIM_FORM || root.BC_PENDING_FORM) { initClaimForm(); return; }
+        if (root.BC_CLAIM_FORM || root.BC_PENDING_FORM || root.BC_COMPOSE_FORM) { initClaimForm(); return; }
         var data = root.BC_FORMATS || {};
         var list = data.countries || [];
         var lang = root.BC_LANG || 'en';
@@ -769,6 +769,63 @@
 
         function current() { return byCode[select && select.value]; }
 
+        // Compose (My chats > new message): the indicator under the plate. Neutral while the plate
+        // is being typed, "not valid" once typing pauses or the field loses focus, and for a valid
+        // plate "registered" / "not registered yet" (3wid_exists.php, same check as the claim page).
+        var cmpEl = $('bcPlateStatus'), cmpCache = {}, cmpTimer = null, cmpIdle = null, cmpFor = '', cmpBlur = false;
+        function setStatus(cls, head, note) {
+            if (!cmpEl) return;
+            cmpEl.className = 'f-status' + (cls ? ' ' + cls : '');
+            cmpEl.textContent = '';
+            if (!head) return;
+            var h = document.createElement('span');
+            h.className = 'bc-st-head';
+            h.textContent = head;
+            cmpEl.appendChild(h);
+            if (note) {
+                var n = document.createElement('span');
+                n.className = 'bc-st-note';
+                n.textContent = note;
+                cmpEl.appendChild(n);
+            }
+        }
+        function showKnown(exists) {
+            if (exists === true) setStatus('rcpt-ok', tr('bc_cp_known', 'Registered plate'));
+            else if (exists === false) setStatus('rcpt-new', tr('bc_cp_unknown', 'Valid plate, not registered yet'), tr('bc_pending_notice', 'This message can be read once the license plate owner registers.'));
+            else setStatus('rcpt-ok', tr('bc_cp_valid', 'Valid plate'));
+        }
+        function composeStatus(c, ok, words, needsRegion) {
+            if (cmpIdle) { clearTimeout(cmpIdle); cmpIdle = null; }
+            if (cmpTimer) { clearTimeout(cmpTimer); cmpTimer = null; }
+            cmpFor = ok ? words : '';
+            if (!plate || plate.value.trim() === '') { setStatus('', ''); return; }
+            if (!ok) {
+                var bad = function () {
+                    if (cmpFor !== '') return;
+                    if (needsRegion && words) setStatus('rcpt-bad', tr('bc_err_region', 'Choose a state or province.'));
+                    else setStatus('rcpt-bad', trv('bc_plate_invalid', 'This does not look like a {country} plate. {country} plates look like {example}.', { country: txt(c && c.name), example: c ? plateExample(c) : '' }));
+                };
+                setStatus('', '');
+                if (cmpBlur) bad(); else cmpIdle = setTimeout(bad, 900);
+                return;
+            }
+            if (words in cmpCache) { showKnown(cmpCache[words]); return; }
+            setStatus('rcpt-checking', tr('bc_cp_checking', 'Checking…'));
+            if (!root.fetch) { showKnown(null); return; }
+            cmpTimer = setTimeout(function () {
+                var body = new URLSearchParams();
+                body.set('threewords', words);
+                body.set('format', 'json');
+                fetch(root.BC_EXISTS_URL || '../3wid_exists.php', { method: 'POST', body: body, credentials: 'same-origin' })
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(function (j) {
+                        if (j) cmpCache[words] = !!j.exists;
+                        if (cmpFor === words) showKnown(j ? !!j.exists : null);
+                    })
+                    .catch(function () { if (cmpFor === words) showKnown(null); });
+            }, 350);
+        }
+
         function validate() {
             var c = current();
             var formatted = c && plate ? formatPlate(c, plate.value, region && region.value) : (plate ? plate.value.toUpperCase().replace(/[^A-Z0-9]/g, '') : '');
@@ -793,6 +850,7 @@
                 if (!ok) clearTakenActions();
                 checkTaken(ok ? words : '');
             }
+            if (root.BC_COMPOSE_FORM) composeStatus(c, ok, words, needsRegion);
             if (root.BC_PENDING_FORM) {
                 var msg = $('bcPendingMsg');
                 var hasMsg = !msg || String(msg.value || '').trim() !== '';
@@ -989,7 +1047,7 @@
         if (region) region.addEventListener('change', update);
         if (plate) {
             plate.addEventListener('input', validate);
-            plate.addEventListener('blur', validate);
+            plate.addEventListener('blur', function () { cmpBlur = true; validate(); cmpBlur = false; });
         }
         var pendingMsg = $('bcPendingMsg');
         if (pendingMsg) pendingMsg.addEventListener('input', validate);

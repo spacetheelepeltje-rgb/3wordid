@@ -9,13 +9,13 @@
  *   bumperchat/claim_register.php register (email + optional mobile); skipped if logged in
  *   bumperchat/login.php          top-right email login (no login form inside the claim flow)
  *   bumperchat/dispute.php        ownership-dispute info (email only; no upload or payment yet)
- *   bumperchat/chat.php           the chats of a Bumperchat user (no list / admin pages)
+ *   bumperchat/list_messages.php           the chats of a Bumperchat user (no list / admin pages)
  *
  * No new database columns: a Bumperchat login is marked in the session only
  * ($_SESSION['bumperchat'] = ['words' => the three words they came for, 'at' => time]).
  * Where an account lands after login depends on where it was first registered
  * (bumperchat_account_origin()): a 3wordID account always goes to 3wid_list.php, also when it
- * logs in through Bumperchat; only a Bumperchat account goes to bumperchat/chat.php.
+ * logs in through Bumperchat; only a Bumperchat account goes to bumperchat/list_messages.php.
  * Every normal login (establish_user_session) removes the flag again. See docs/BUMPERCHAT.md.
  */
 
@@ -106,10 +106,10 @@ function bumperchat_active(): bool
 }
 
 /**
- * Path of a Bumperchat page for a script at the web root (3wid_*.php, php/*): 'bumperchat/chat.php'.
+ * Path of a Bumperchat page for a script at the web root (3wid_*.php, php/*): 'bumperchat/list_messages.php'.
  * From a script inside /bumperchat/ use the bare page name instead.
  */
-function bumperchat_root_url(string $page = 'chat.php'): string
+function bumperchat_root_url(string $page = 'list_messages.php'): string
 {
     return 'bumperchat/' . ltrim($page, '/');
 }
@@ -222,7 +222,7 @@ function bumperchat_login_destination(array $user, string $next = '', bool $just
         $has_plate = bumperchat_user_has_plate($user);
     }
     if ($has_plate) {
-        return $next !== '' ? $next : 'chat.php';
+        return $next !== '' ? $next : 'list_messages.php';
     }
     return 'claim.php';
 }
@@ -412,7 +412,7 @@ function bumperchat_login_target_by_origin(string $origin, string $asked): strin
         return '';
     }
     $page = (string) strtok($asked, '?');
-    if ($asked === '' || in_array($page, ['chat.php', 'index.php', 'login.php'], true)) {
+    if ($asked === '' || in_array($page, ['list_messages.php', 'chat.php', 'index.php', 'login.php'], true)) {
         return 'list';
     }
     if (preg_match('/^(claim|claim_register|claim_plate)\.php$/', $page)) {
@@ -441,11 +441,11 @@ function bumperchat_leave_for_main_site(): void
  * no plate yet). A 3wordID account always stays on the main site, also after a Bumperchat
  * login. Call after the login check.
  */
-function bumperchat_route_chat_only(array $user, string $target = 'bumperchat/chat.php'): void
+function bumperchat_route_chat_only(array $user, string $target = 'bumperchat/list_messages.php'): void
 {
     if (bumperchat_account_origin($user) === 'bumperchat') {
         bumperchat_mark_session(bumperchat_session_words());
-        if ($target === 'bumperchat/chat.php' && !bumperchat_user_has_plate($user)
+        if ($target === 'bumperchat/list_messages.php' && !bumperchat_user_has_plate($user)
             && !bumperchat_signup_is_bumperchat($user)) {
             bumperchat_set_notice('bc.first_register_plate');
             $target = 'bumperchat/claim.php';
@@ -523,7 +523,7 @@ function bumperchat_header($user): string
         . '<a class="bc-help-ico" href="help.php" title="' . htmlspecialchars(t_plain('bc.help_link'), ENT_QUOTES, 'UTF-8') . '" aria-label="' . htmlspecialchars(t_plain('bc.help_link'), ENT_QUOTES, 'UTF-8') . '">' . bumperchat_help_icon() . '</a>'
         . lang_switcher();
     if ($user) {
-        $out .= '<a class="btn btn-ghost bc-hide-sm" href="chat.php">' . t('bc.my_chats') . '</a>'
+        $out .= '<a class="btn btn-ghost bc-hide-sm" href="list_messages.php">' . t('bc.my_chats') . '</a>'
             . '<a class="btn btn-ghost bc-hide-sm" href="account.php">' . t('bc.account') . '</a>'
             . '<a class="btn btn-primary" href="logout.php">' . t('bc.logout') . '</a>';
     }
@@ -1092,13 +1092,13 @@ function bumperchat_claim_state_clear(): void
  * Safe relative Bumperchat path for the login ?next= parameter.
  * Rejects absolute URLs and paths outside this folder (open-redirect).
  */
-function bumperchat_safe_next(?string $next, string $fallback = 'chat.php'): string
+function bumperchat_safe_next(?string $next, string $fallback = 'list_messages.php'): string
 {
     $next = (string) $next;
     if ($next === '') {
         return $fallback;
     }
-    if (!preg_match('/^(claim|claim_plate|claim_register|chat|pay|pay_return|index|login|pending_send|plate_chat|dispute|help|google_details|account|forgot|reset)\.php(?:\?[A-Za-z0-9_\-=.+&%]*)?$/', $next)) {
+    if (!preg_match('/^(claim|claim_plate|claim_register|chat|list_messages|compose|plate_help|pay|pay_return|index|login|pending_send|plate_chat|dispute|help|google_details|account|forgot|reset)\.php(?:\?[A-Za-z0-9_\-=.+&%]*)?$/', $next)) {
         return $fallback;
     }
     return $next;
@@ -1118,7 +1118,7 @@ function bumperchat_current_return(): string
 }
 
 /**
- * Switch a Bumperchat account on: record the privacy consent that chat.php and the
+ * Switch a Bumperchat account on: record the privacy consent that list_messages.php and the
  * pending-message pages require (3wid_privacy_consent.php). Plate registration and a
  * Bumperchat sign-in call this, so a new plate account is never stuck on the consent page.
  */
@@ -1239,7 +1239,7 @@ function bumperchat_identifier_login_method($conn, string $identifier, string $c
  * claim the plate (logged-in users skip registration) and go to chat or pay.
  * Otherwise go to $next (a safe relative path).
  */
-function bumperchat_after_login_redirect(array $user, string $next = 'chat.php', bool $just_created = false, ?string $requested_next = null): void
+function bumperchat_after_login_redirect(array $user, string $next = 'list_messages.php', bool $just_created = false, ?string $requested_next = null): void
 {
     // Visitor plate chat: a message kept for "Register for a reply" is delivered now, and the
     // visitor lands in that plate's chat.
@@ -1291,7 +1291,7 @@ function bumperchat_after_login_redirect(array $user, string $next = 'chat.php',
             }
             bumperchat_claim_state_clear();
             $back = bumperchat_outbox_deliver_after_create($user, $words);
-            header('Location: ' . bumperchat_href($back !== '' ? $back : 'chat.php'));
+            header('Location: ' . bumperchat_href($back !== '' ? $back : 'list_messages.php'));
             exit;
         }
         $taken = is_array($own) || (function_exists('db_3wordid_exists') && db_3wordid_exists($words));
@@ -1306,7 +1306,7 @@ function bumperchat_after_login_redirect(array $user, string $next = 'chat.php',
         $explicit_claim = preg_match('/^(claim|claim_register|claim_plate)\.php/', (string) $next) === 1;
         if (!$explicit_claim && $words === '' && bumperchat_signup_is_bumperchat($user)) {
             bumperchat_claim_state_clear();
-            header('Location: ' . bumperchat_href('chat.php'));
+            header('Location: ' . bumperchat_href('list_messages.php'));
             exit;
         }
         bumperchat_set_notice('bc.first_register_plate');
@@ -1323,7 +1323,7 @@ function bumperchat_after_login_redirect(array $user, string $next = 'chat.php',
 function bumperchat_try_claim_and_redirect(array $user, string $words, array $post = []): void
 {
     if ($words === '' || (function_exists('db_3wordid_exists') && db_3wordid_exists($words))) {
-        header('Location: ' . bumperchat_href('chat.php'));
+        header('Location: ' . bumperchat_href('list_messages.php'));
         exit;
     }
     $notify = ['ok' => true, 'phone' => null, 'consent' => false, 'error' => ''];
@@ -1354,7 +1354,7 @@ function bumperchat_try_claim_and_redirect(array $user, string $words, array $po
         header('Location: ' . bumperchat_href('pay.php?words=' . rawurlencode($words)));
         exit;
     }
-    header('Location: ' . bumperchat_href($back !== '' ? $back : 'chat.php'));
+    header('Location: ' . bumperchat_href($back !== '' ? $back : 'list_messages.php'));
     exit;
 }
 

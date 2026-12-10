@@ -387,7 +387,7 @@ function chat_back_home($logged_in, $main_url = 'index.php') {
 	// Bumperchat context: stay inside /bumperchat/ (chat list, Bumperchat login, Bumperchat home)
 	if (bumperchat_active()) {
 		if ($logged_in) {
-			return array('bumperchat/chat.php', t('bc.my_chats'), t('bc.tb_back'));
+			return array('bumperchat/list_messages.php', t('bc.my_chats'), t('bc.tb_back'));
 		}
 		return array('bumperchat/login.php', t('nav.login'), t('nav.login'), 'login');
 	}
@@ -397,10 +397,10 @@ function chat_back_home($logged_in, $main_url = 'index.php') {
 	return array('/login/options.php', t('nav.login'), t('nav.login'), 'login');
 }
 
-// "My 3WordIDs" icon on the right of the bar; in Bumperchat context it is "My chats" (bumperchat/chat.php)
+// "My 3WordIDs" icon on the right of the bar; in Bumperchat context it is "My chats" (bumperchat/list_messages.php)
 function chat_list_button() {
 	if (bumperchat_active()) {
-		return chat_tb_button('bumperchat/chat.php', 'list', t_plain('bc.my_chats'));
+		return chat_tb_button('bumperchat/list_messages.php', 'list', t_plain('bc.my_chats'));
 	}
 	return chat_tb_button('3wid_list.php', 'list', t_plain('tb.my_ids'));
 }

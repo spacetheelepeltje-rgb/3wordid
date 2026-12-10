@@ -138,6 +138,7 @@ function usage_page_type(?string $path = null): string
         '3wid_list_messages.php'             => 'chat',
         '3wid_chat.php'                      => 'chat',
         'bumperchat/chat.php'                => 'chat',
+        'bumperchat/list_messages.php'       => 'chat',
         '3wid_messageform.php'               => 'message_form',
         '3wid_messageform_ext.php'           => 'message_form',
         'bumperchat/pending_send.php'        => 'message_form',

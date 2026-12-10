@@ -63,7 +63,7 @@ $sections = [
         <?php endforeach; ?>
 
         <p class="bc-back">
-            <?php if ($user): ?><a href="chat.php"><?php echo t('bch.back_chats'); ?></a> · <?php endif; ?>
+            <?php if ($user): ?><a href="list_messages.php"><?php echo t('bch.back_chats'); ?></a> · <?php endif; ?>
             <a href="index.php"><?php echo t('bch.back_home'); ?></a> ·
             <a href="../terms.php?from=bumperchat#bumperchat"><?php echo t('bch.terms'); ?></a>
         </p>

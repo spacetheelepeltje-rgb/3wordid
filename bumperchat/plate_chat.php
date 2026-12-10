@@ -9,7 +9,7 @@
 //   - create account: the typed message is kept in the session (outbox); the visitor enters
 //     their OWN plate and signs up (claim.php -> claim_register.php: Google, password only, or
 //     email + password); the message is then sent from the new account and the visitor lands
-//     on My chats (chat.php).
+//     on My chats (list_messages.php).
 // Logged-in users send straight away, from their own 3WordID when they have one.
 // Messages this browser sent are shown as bubbles (kept in the session per plate).
 
@@ -111,7 +111,7 @@ $ask_js = !$user && !$inactive && !$closed;
     <link href="/css/inter.css" rel="stylesheet">
     <?php echo lang_head_tags(); ?>
     <link rel="stylesheet" href="<?php echo chat_asset('../css/chat.css'); ?>">
-    <link rel="stylesheet" href="../css/bumperchat.css?v=16">
+    <link rel="stylesheet" href="../css/bumperchat.css?v=18">
 </head>
 <body class="chat-body bc-plate-chat">
 <?php
@@ -119,11 +119,14 @@ $ask_js = !$user && !$inactive && !$closed;
       'back'    => array('index.php', t_plain('tb.back_home'), t_plain('tb.back_home')),
       'avatar'  => chat_avatar($target['display']),
       'name'    => bc_e($target['display']),
-      'actions' => $user ? chat_list_button() : '',
+      'actions' => $user ? chat_tb_button('list_messages.php', 'list', t_plain('bc.my_chats')) : '',
   ));
 ?>
 <div class="chat-app">
     <main class="chat-scroll" data-scroll="end">
+        <?php if (!$claimed): ?>
+        <div class="pill-wrap"><span class="pill info" role="status"><?php echo t('bc.pending_notice'); ?></span></div>
+        <?php endif; ?>
         <?php foreach ($sent as $m): ?>
         <div class="row out first">
             <div class="bubble">

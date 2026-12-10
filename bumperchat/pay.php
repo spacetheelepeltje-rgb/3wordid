@@ -145,7 +145,7 @@ $days = $wid ? plate_days_remaining($wid) : null;
             <p class="bc-p"><?php echo t('bc.err_words'); ?></p>
         <?php endif; ?>
 
-        <p class="bc-back"><a href="chat.php"><?php echo t('bc.pay_back_chats'); ?></a></p>
+        <p class="bc-back"><a href="list_messages.php"><?php echo t('bc.pay_back_chats'); ?></a></p>
     </main>
 
     <footer class="site-footer">
