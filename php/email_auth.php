@@ -77,6 +77,43 @@ function email_auth_register($conn, string $email, string $password, string $con
     return ['user_id' => 0, 'error' => 'reg.failed'];
 }
 
+/**
+ * New account with a password and no email address (Bumperchat "password only": the plate is
+ * the login). google_users.email is NOT NULL and UNIQUE, so it holds a random placeholder that
+ * is not an address and cannot match any email lookup (md5 of an address, or a hash of it).
+ * Adding an email later (bumperchat/account.php) replaces the placeholder.
+ * Errors: reg.short, reg.failed.
+ */
+function email_auth_register_no_email($conn, string $password): array
+{
+    if (strlen($password) < EMAIL_PW_MIN) {
+        return ['user_id' => 0, 'error' => 'reg.short'];
+    }
+    $placeholder = 'noemail:' . bin2hex(random_bytes(16));
+    $hash = password_hash($password, PASSWORD_DEFAULT);
+    $token = bin2hex(random_bytes(32));
+    $provider = 'password';
+    $verified = 0;
+    $empty = '';
+
+    try {
+        $ins = $conn->prepare(
+            'INSERT INTO google_users
+                (email, password_hash, first_name, last_name, gender, full_name, picture, verifiedEmail, token, auth_provider)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        );
+        $ins->bind_param('sssssssiss', $placeholder, $hash, $empty, $empty, $empty, $empty, $empty, $verified, $token, $provider);
+        if ($ins->execute()) {
+            $user_id = (int) $ins->insert_id;
+            $ins->close();
+            return ['user_id' => $user_id, 'error' => ''];
+        }
+    } catch (Throwable $e) {
+        error_log('email_auth_register_no_email: insert failed');
+    }
+    return ['user_id' => 0, 'error' => 'reg.failed'];
+}
+
 /** One password_verify when no hash was found, so timing is similar to a real check. */
 function email_auth_dummy_verify(string $password): void
 {

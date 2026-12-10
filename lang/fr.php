@@ -1120,7 +1120,10 @@ L’URL, la notification et le chat de ces mots seront supprimés. Cette action 
     'acct.sms_consent' => 'Ce numéro pourra plus tard servir à envoyer des SMS à propos des messages.',
     'bc.login_change' => 'Modifier',
     'bc.send_anonymous' => 'Envoyer de façon anonyme',
-    'bc.register_reply' => 'S’inscrire pour une réponse',
+    'bc.register_reply' => 'Créer un compte',
+    'bc.no_email_link' => 'Continuer sans e-mail',
+    'bc.use_email' => 'Utiliser l’e-mail à la place',
+    'bc.no_email_note' => 'Sans e-mail, pas de réinitialisation du mot de passe ni d’alertes.',
     'bc.back_to_chat' => 'Retour au chat',
     'bc.plate_chat_inactive' => 'Cette plaque n’est pas active pour le moment.',
 ];

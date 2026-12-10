@@ -84,6 +84,24 @@ No column records where an account was first registered, so it is read from what
 
 A Google account created by a Bumperchat login itself counts as Bumperchat for that first login.
 
+### Create account in a visitor plate chat (`plate_chat.php`)
+
+In the plate chat, a visitor who is not logged in chooses **Send anonymously** or **Create account** after typing a
+message. Create account is the claim flow, with the draft carried along in the session (`bc_outbox`, `create = true`):
+
+1. `claim.php`: the visitor's OWN plate, empty (the plate being messaged is the recipient, and an earlier claim state is cleared).
+2. `claim_register.php`: **Continue with Google**, **email + password**, or **password only** (`?mode=password`: no email,
+   the plate is the login; the `email` column holds a `noemail:` placeholder; a short note says there is no password
+   reset and no alerts without email). The same page serves "This is my license plate!".
+3. After the plate is claimed (any of the three, also when returning from Google), `bumperchat_try_claim_and_redirect()`
+   sends the draft from the new account with `bumperchat_plate_chat_send()` (same rate limits as other registered
+   senders), empties the outbox first (so it goes out once), and lands on My chats (`chat.php`). A failed send puts the
+   draft and the error back in the plate chat. A draft addressed to the account's own plate is dropped.
+
+`bumperchat_after_login_redirect()` does not deliver a create draft early; an existing account that logs in during the
+flow (its own plate) gets it delivered in the own-plate branch. `reply_register.php` is now only a redirect into this flow.
+`tools/test_bumperchat_create_account.php` covers it.
+
 ### Create account on the Bumperchat login (`bumperchat/register.php`)
 
 The Bumperchat login has a "Create account" choice under the form. It opens `bumperchat/register.php`:
