@@ -1212,7 +1212,10 @@ De URL, mededeling en chat van deze woorden worden verwijderd. Dit kan niet onge
     'acct.sms_consent' => 'Dit nummer mag later worden gebruikt om sms-berichten over berichten te sturen.',
     'bc.login_change' => 'Wijzigen',
     'bc.send_anonymous' => 'Anoniem versturen',
-    'bc.register_reply' => 'Registreren voor een antwoord',
+    'bc.register_reply' => 'Account maken',
+    'bc.no_email_link' => 'Doorgaan zonder e-mail',
+    'bc.use_email' => 'In plaats daarvan e-mail gebruiken',
+    'bc.no_email_note' => 'Zonder e-mail is er geen wachtwoordherstel en zijn er geen meldingen.',
     'bc.back_to_chat' => 'Terug naar de chat',
     'bc.plate_chat_inactive' => 'Dit kenteken is momenteel niet actief.',
 ];

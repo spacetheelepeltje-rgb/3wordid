@@ -3,11 +3,13 @@
 // search box ("Send a message"). No login needed to get here or to type a message.
 //
 // Send, visitor not logged in: a small choice appears above the composer:
-//   [Send anonymously]  Register for a reply
+//   [Send anonymously]  Create account
 //   - anonymously: the message goes to the plate as the anonymous visitor (registered plate:
 //     normal chat message; unregistered plate: pending_messages, delivered when claimed).
-//   - register: the typed message is kept in the session (outbox); the short registration
-//     (reply_register.php: password + email, auto-activated) delivers it and returns here.
+//   - create account: the typed message is kept in the session (outbox); the visitor enters
+//     their OWN plate and signs up (claim.php -> claim_register.php: Google, password only, or
+//     email + password); the message is then sent from the new account and the visitor lands
+//     on My chats (chat.php).
 // Logged-in users send straight away, from their own 3WordID when they have one.
 // Messages this browser sent are shown as bubbles (kept in the session per plate).
 
@@ -46,6 +48,14 @@ unset($_SESSION['bc_plate_chat_error']);
 $draft = (string) ($_SESSION['chat_draft'] ?? '');
 unset($_SESSION['chat_draft']);
 $ask = false;
+// Back from the create-account steps: the unsent draft is in the box again (and not kept twice).
+$waiting = bumperchat_outbox_get();
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' && $waiting !== null && (string) $waiting['words'] === $words) {
+    if ($draft === '') {
+        $draft = (string) $waiting['message'];
+    }
+    bumperchat_outbox_clear();
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $message = trim((string) ($_POST['message'] ?? ''));
@@ -60,11 +70,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $ask = true;
         $draft = $message;
     } elseif (!$user && $choice === 'register') {
-        bumperchat_outbox_set($target, $message);
-        header('Location: reply_register.php', true, 303);
+        // Create account: the draft waits in the session while the visitor enters their OWN
+        // plate and signs up (claim flow); it is sent from the new account afterwards.
+        bumperchat_outbox_set($target, $message, true);
+        bumperchat_outbox_start_create();
+        header('Location: claim.php', true, 303);
         exit;
     } else {
-        // anonymous, or logged in
+        // anonymous, or logged in: a draft kept for "Create account" must not go out a second time
+        bumperchat_outbox_clear();
         $res = bumperchat_plate_chat_send($target, $message, $user);
         if (!empty($res['ok'])) {
             bumperchat_plate_chat_log($words, [

@@ -1120,7 +1120,10 @@ Se eliminarán la URL, la notificación y el chat de estas palabras. Esta acció
     'acct.sms_consent' => 'Este número podrá usarse más adelante para enviar SMS sobre los mensajes.',
     'bc.login_change' => 'Cambiar',
     'bc.send_anonymous' => 'Enviar de forma anónima',
-    'bc.register_reply' => 'Registrarse para recibir respuesta',
+    'bc.register_reply' => 'Crear cuenta',
+    'bc.no_email_link' => 'Continuar sin correo electrónico',
+    'bc.use_email' => 'Usar correo electrónico en su lugar',
+    'bc.no_email_note' => 'Sin correo electrónico no hay restablecimiento de contraseña ni alertas.',
     'bc.back_to_chat' => 'Volver al chat',
     'bc.plate_chat_inactive' => 'Esta matrícula no está activa en este momento.',
 ];

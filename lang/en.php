@@ -1212,7 +1212,10 @@ The URL, notification, and chat for these words will be removed. This cannot be 
     'acct.sms_consent' => 'This number may be used later to send SMS notifications about messages.',
     'bc.login_change' => 'Change',
     'bc.send_anonymous' => 'Send anonymously',
-    'bc.register_reply' => 'Register for a reply',
+    'bc.register_reply' => 'Create account',
+    'bc.no_email_link' => 'Continue without email',
+    'bc.use_email' => 'Use email instead',
+    'bc.no_email_note' => 'Without email there is no password reset and no alerts.',
     'bc.back_to_chat' => 'Back to the chat',
     'bc.plate_chat_inactive' => 'This plate is not active at the moment.',
 ];

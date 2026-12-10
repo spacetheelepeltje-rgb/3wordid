@@ -1243,7 +1243,9 @@ function bumperchat_after_login_redirect(array $user, string $next = 'chat.php',
 {
     // Visitor plate chat: a message kept for "Register for a reply" is delivered now, and the
     // visitor lands in that plate's chat.
-    $outbox_url = bumperchat_outbox_deliver_after_login($user);
+    // (A draft kept for "Create account" is not delivered here: it goes out right after the
+    // plate is claimed below, from the account that owns that plate.)
+    $outbox_url = bumperchat_outbox_create_pending() ? '' : bumperchat_outbox_deliver_after_login($user);
     if ($outbox_url !== '') {
         bumperchat_mark_session('');
         header('Location: ' . bumperchat_href($outbox_url));
@@ -1288,7 +1290,8 @@ function bumperchat_after_login_redirect(array $user, string $next = 'chat.php',
                 exit;
             }
             bumperchat_claim_state_clear();
-            header('Location: ' . bumperchat_href('chat.php'));
+            $back = bumperchat_outbox_deliver_after_create($user, $words);
+            header('Location: ' . bumperchat_href($back !== '' ? $back : 'chat.php'));
             exit;
         }
         $taken = is_array($own) || (function_exists('db_3wordid_exists') && db_3wordid_exists($words));
@@ -1345,11 +1348,13 @@ function bumperchat_try_claim_and_redirect(array $user, string $words, array $po
     }
     bumperchat_mark_session($words);
     bumperchat_claim_state_clear();
+    // "Create account" from a plate chat: the draft goes out now, from the new plate
+    $back = bumperchat_outbox_deliver_after_create($user, $words);
     if (($result['state'] ?? '') === 'expired') {
         header('Location: ' . bumperchat_href('pay.php?words=' . rawurlencode($words)));
         exit;
     }
-    header('Location: ' . bumperchat_href('chat.php'));
+    header('Location: ' . bumperchat_href($back !== '' ? $back : 'chat.php'));
     exit;
 }
 
@@ -2477,9 +2482,10 @@ function bumperchat_plate_chat_log(string $words, ?array $add = null): array
  * The message a visitor typed before choosing "Register for a reply". Kept in the session
  * until it is delivered after registration / login (or sent anonymously instead).
  */
-function bumperchat_outbox_set(array $target, string $message): void
+function bumperchat_outbox_set(array $target, string $message, bool $create = false): void
 {
     $_SESSION['bc_outbox'] = [
+        'create' => $create,
         'words' => (string) ($target['words'] ?? ''),
         'country' => (string) ($target['country'] ?? ''),
         'region' => (string) ($target['region'] ?? ''),
@@ -2506,6 +2512,58 @@ function bumperchat_outbox_get(): ?array
 function bumperchat_outbox_clear(): void
 {
     unset($_SESSION['bc_outbox']);
+}
+
+/**
+ * "Create account" in the visitor plate chat: the draft waits in the outbox (create = true)
+ * while the visitor goes through the claim flow with their OWN plate (claim.php ->
+ * claim_register.php, also across Google). The claim flow starts empty: a plate from an earlier
+ * visit is not prefilled, and the plate being messaged is the recipient, never the own plate.
+ */
+function bumperchat_outbox_create_pending(): bool
+{
+    $o = bumperchat_outbox_get();
+    return $o !== null && !empty($o['create']);
+}
+
+/** Start the create-account flow for the waiting draft: empty claim state, then claim.php. */
+function bumperchat_outbox_start_create(): void
+{
+    if (isset($_SESSION['bc_outbox']) && is_array($_SESSION['bc_outbox'])) {
+        $_SESSION['bc_outbox']['create'] = true;
+    }
+    bumperchat_claim_state_clear();
+}
+
+/**
+ * The account has just been created (or has just claimed its own plate) in the create-account
+ * flow: send the waiting draft from it, exactly once (the outbox is emptied before sending).
+ * Returns '' to land on My chats, or the plate chat URL when the send failed (the draft and the
+ * error are put back there). A draft addressed to the account's own plate is dropped.
+ */
+function bumperchat_outbox_deliver_after_create($user, string $own_words = ''): string
+{
+    if (!bumperchat_outbox_create_pending()) {
+        return '';
+    }
+    $o = bumperchat_outbox_get();
+    bumperchat_outbox_clear();
+    if ($own_words !== '' && $own_words === (string) $o['words']) {
+        return '';
+    }
+    $res = bumperchat_plate_chat_send($o, (string) $o['message'], $user);
+    if (!empty($res['ok'])) {
+        bumperchat_plate_chat_log((string) $o['words'], [
+            'message' => (string) $o['message'],
+            'time' => time(),
+            'pending' => !empty($res['pending']),
+            'anon' => false,
+        ]);
+        return '';
+    }
+    $_SESSION['bc_plate_chat_error'] = (string) $res['error'];
+    $_SESSION['chat_draft'] = (string) $o['message'];
+    return bumperchat_plate_chat_url((string) $o['words']);
 }
 
 /**
