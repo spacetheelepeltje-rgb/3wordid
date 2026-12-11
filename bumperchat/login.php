@@ -194,6 +194,22 @@ $providers = bumperchat_external_login_providers($next_req);
 $provider = ($method !== 'password' && isset($providers[$method])) ? $providers[$method] : null;
 $id_value = $on_step2 ? (string) $step['identifier'] : $id_value;
 $change_href = bc_login_self($next_req, ['change' => 1]);
+// Plate already entered on the start page (?plate=): show it as a licence plate (number-plate look).
+$step_plate_face = '';
+if ($on_step2 && !empty($step['from_plate'])) {
+    $face_t = bumperchat_chat_target($id_value, $country_value);
+    $face_code = $country_value !== '' ? $country_value : (string) ($face_t['country'] ?? '');
+    if ($face_code === '') {
+        $face_code = bumperchat_remembered_country();
+    }
+    $face_c = bumperchat_country($face_code);
+    if ($face_c && empty($face_c['regions'])) {
+        $step_plate_face = bumperchat_plate_face_html($face_c, [
+            'value' => $id_value,
+            'readonly' => true,
+        ]);
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="<?php echo current_lang(); ?>">
@@ -217,9 +233,17 @@ $change_href = bc_login_self($next_req, ['change' => 1]);
         <?php endif; ?>
 
         <?php if ($both): ?>
+        <?php
+        // No plate entered yet: ask for the licence plate (number-plate look, country from IP / NL) and the password.
+        $plate_face_country = bumperchat_country(bumperchat_remembered_country()) ?: bumperchat_country('NL');
+        $plate_face_value = strpos($id_value, '@') === false ? $id_value : '';
+        ?>
         <form class="bc-card" method="post" action="<?php echo bc_e(bc_login_self($next_req)); ?>" autocomplete="on">
-            <label class="bc-label" for="login_identifier"><?php echo t('login.identifier'); ?></label>
-            <input id="login_identifier" name="identifier" class="bc-input" type="text" required maxlength="255" placeholder="<?php echo bc_e(t('elogin.identifier_ph')); ?>" autocomplete="username" autocapitalize="off" spellcheck="false" value="<?php echo bc_e($id_value); ?>" autofocus>
+            <label class="bc-label" for="bcPlate"><?php echo t('bc.plate'); ?></label>
+            <div class="bc-plate-row"><?php echo bumperchat_plate_face_html($plate_face_country ?: ['code' => 'NL', 'strip' => 'NL', 'examples' => [['plate' => 'AB-123-C']]], [
+                'name' => 'identifier', // name="identifier"
+                'value' => $plate_face_value,
+            ]); ?></div>
             <label class="bc-label" for="login_password"><?php echo t('login.password'); ?></label>
             <input id="login_password" name="password" class="bc-input" type="password" required autocomplete="current-password">
             <input type="hidden" name="do" value="both">
@@ -236,7 +260,8 @@ $change_href = bc_login_self($next_req, ['change' => 1]);
 
         <?php elseif ($provider !== null): ?>
         <div class="bc-card bc-google-card">
-            <p class="bc-login-ident"><span><?php echo bc_e($id_value); ?></span> <a href="<?php echo bc_e($change_href); ?>"><?php echo t('bc.login_change'); ?></a></p>
+            <?php if ($step_plate_face !== ''): ?><div class="bc-plate-row"><?php echo $step_plate_face; ?></div><?php endif; ?>
+            <p class="bc-login-ident"><span><?php echo $step_plate_face !== '' ? '' : bc_e($id_value); ?></span> <a href="<?php echo bc_e($change_href); ?>"><?php echo t('bc.login_change'); ?></a></p>
             <a class="btn bc-google bc-full" href="<?php echo bc_e($provider['url']); ?>">
                 <?php echo $provider['icon']; ?><span><?php echo t($provider['label']); ?></span>
             </a>
@@ -245,7 +270,8 @@ $change_href = bc_login_self($next_req, ['change' => 1]);
 
         <?php else: ?>
         <form class="bc-card" method="post" action="<?php echo bc_e(bc_login_self($next_req)); ?>" autocomplete="on">
-            <p class="bc-login-ident"><span><?php echo bc_e($id_value); ?></span> <a href="<?php echo bc_e($change_href); ?>"><?php echo t('bc.login_change'); ?></a></p>
+            <?php if ($step_plate_face !== ''): ?><div class="bc-plate-row"><?php echo $step_plate_face; ?></div><?php endif; ?>
+            <p class="bc-login-ident"><span><?php echo $step_plate_face !== '' ? '' : bc_e($id_value); ?></span> <a href="<?php echo bc_e($change_href); ?>"><?php echo t('bc.login_change'); ?></a></p>
             <input type="text" name="username" autocomplete="username" value="<?php echo bc_e($id_value); ?>" hidden>
             <label class="bc-label" for="login_password"><?php echo t('login.password'); ?></label>
             <input id="login_password" name="password" class="bc-input" type="password" required autocomplete="current-password" autofocus>
