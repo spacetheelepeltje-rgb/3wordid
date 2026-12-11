@@ -144,6 +144,11 @@ if ($exists && $user) {
         <?php if (!$user && !$exists): ?>
         <section class="bc-card bc-signup">
             <h1 class="bc-signup-title"><?php echo t('bc.signup_h'); ?></h1>
+            <div class="bc-plate-row"><?php echo bumperchat_plate_face_html($country, [
+                'value' => (string) ($state['plate'] ?? ''),
+                'region' => (string) ($state['region'] ?? ''),
+                'readonly' => true,
+            ]); ?></div>
             <?php if ($providers): ?>
             <?php foreach ($providers as $prov): ?>
             <a class="bc-gsi" href="<?php echo bc_e($prov['url']); ?>">

@@ -1133,6 +1133,7 @@ Se eliminarán la URL, la notificación y el chat de estas palabras. Esta acció
     'bc.signup_password2' => 'Repite la contraseña',
     'bc.signup_email' => 'Introduce tu correo electrónico',
     'bc.send_again_anon' => 'Pulsa enviar de nuevo para enviar de forma anónima',
+    'bc.anon_sent' => 'Mensaje enviado',
     'bc.back_to_chat' => 'Volver al chat',
     'bc.plate_chat_inactive' => 'Esta matrícula no está activa en este momento.',
 ];

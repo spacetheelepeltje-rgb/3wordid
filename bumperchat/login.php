@@ -79,11 +79,35 @@ $plate_param = bumperchat_ident_clean((string) ($_GET['plate'] ?? ''));
 if (isset($_GET['both']) && $plate_param === '') {
     unset($_SESSION['bc_login_step']);
 }
+$plate_country = strtoupper(trim((string) ($_GET['country'] ?? '')));
 if ($plate_param !== '' && $_SERVER['REQUEST_METHOD'] !== 'POST' && !isset($_GET['change'])) {
+    // A plate nobody registered yet: create the account for it (claim_register.php shows the plate).
+    $free = bumperchat_chat_target($plate_param, $plate_country);
+    if ($free['ok'] && $free['plate'] !== '' && db_3wordid_exists_status($free['words']) === null) {
+        // Same three parts in the visitor's own country (default of the plate pages): show it that way
+        $home = bumperchat_country($plate_country !== '' ? $plate_country : bumperchat_remembered_country());
+        if ($home && empty($home['regions'])) {
+            $home_plate = bumperchat_format_plate($home, $plate_param, '');
+            if (bumperchat_plate_to_words($home, $home_plate, '') === $free['words']) {
+                $free = ['country' => $home['code'], 'region' => '', 'plate' => $home_plate] + $free;
+            }
+        }
+        $free_c = $free['country'] !== '' ? bumperchat_country($free['country']) : null;
+        if ($free_c && bumperchat_plate_to_words($free_c, $free['plate'], $free['region']) === $free['words']) {
+            bumperchat_claim_state_set([
+                'country' => $free['country'],
+                'region'  => $free['region'],
+                'plate'   => $free['plate'],
+                'words'   => $free['words'],
+            ]);
+            header('Location: claim_register.php', true, 303);
+            exit;
+        }
+    }
     $step = [
         'identifier' => $plate_param,
-        'country'    => '',
-        'method'     => bumperchat_identifier_login_method($conn, $plate_param, ''),
+        'country'    => $plate_country,
+        'method'     => bumperchat_identifier_login_method($conn, $plate_param, $plate_country),
         'from_plate' => 1,
     ];
     $_SESSION['bc_login_step'] = $step;

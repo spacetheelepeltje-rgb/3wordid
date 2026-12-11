@@ -1260,6 +1260,14 @@ function bumperchat_after_login_redirect(array $user, string $next = 'list_messa
     $asked = bumperchat_safe_next($requested_next ?? $next, '');
     $go = bumperchat_login_target_by_origin($origin, $asked);
     if ($go === 'list') {
+        // "Create account" draft from a plate chat, logged in with this account's own plate: send it once
+        $own_words = bumperchat_normalize_words((string) (bumperchat_claim_state()['words'] ?? ''));
+        if ($own_words !== '' && bumperchat_outbox_create_pending() && function_exists('db_3wordid_get_threeword')) {
+            $own = db_3wordid_get_threeword($own_words);
+            if (is_array($own) && (int) ($own['user_id'] ?? 0) === (int) ($user['id'] ?? 0)) {
+                bumperchat_outbox_deliver_after_create($user, $own_words);
+            }
+        }
         bumperchat_claim_state_clear();
         bumperchat_leave_for_main_site();
         header('Location: ' . bumperchat_main_list_url());

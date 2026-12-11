@@ -88,7 +88,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'pending' => !empty($res['pending']),
                 'anon' => bumperchat_sender_wid($user)['id'] < 1,
             ]);
-            header('Location: ' . $self, true, 303);
+            // anonymous: back to the start page with "Message sent"; logged in: stay in the chat
+            header('Location: ' . ($user ? $self : 'index.php?sent=1'), true, 303);
             exit;
         }
         $error = (string) ($res['error'] ?? '');

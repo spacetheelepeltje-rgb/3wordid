@@ -134,7 +134,9 @@ if ($is_next) {
                     }
                     bumperchat_mark_session($words);
                     bumperchat_claim_state_clear();
-                    header('Location: list_messages.php');
+                    // a "Create account" draft from a plate chat goes out once, from this own plate
+                    $back = bumperchat_outbox_deliver_after_create($user, $words);
+                    header($back !== '' ? 'Location: ' . $back : 'Location: list_messages.php');
                     exit;
                 }
             }
@@ -145,6 +147,14 @@ if ($is_next) {
                 }
             } elseif (!$exists) {
                 header('Location: claim_register.php');
+                exit;
+            } elseif (!$user && bumperchat_outbox_create_pending()) {
+                // "Create account" from a plate chat and this own plate is registered: log in with it
+                // (the draft is sent once after the login, bumperchat_after_login_redirect()).
+                $login_qs = $region !== ''
+                    ? ['plate' => $words]
+                    : ['plate' => $plate, 'country' => $chosen['code']];
+                header('Location: login.php?' . http_build_query($login_qs), true, 303);
                 exit;
             } else {
                 $check = [
@@ -175,7 +185,9 @@ if ($check === null && $error === '' && $plate_ok && !$is_next && function_exist
                 }
                 bumperchat_mark_session($show_words);
                 bumperchat_claim_state_clear();
-                header('Location: list_messages.php');
+                // a "Create account" draft from a plate chat goes out once, from this own plate
+                $back = bumperchat_outbox_deliver_after_create($user, $show_words);
+                header($back !== '' ? 'Location: ' . $back : 'Location: list_messages.php');
                 exit;
             }
         }
