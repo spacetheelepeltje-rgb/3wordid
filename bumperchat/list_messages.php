@@ -59,6 +59,39 @@ function bc_plate_conversations(int $wid_id, int $user_id): array
 }
 
 /**
+ * First name of the owner of the other plate in a conversation (google_users.first_name),
+ * '' when the plate has no owner, the owner gave no name, or it is one of the viewer's own
+ * accounts. Looked up once per owner.
+ */
+function bc_partner_first_name(int $owner_id, array $own_user_ids): string
+{
+    static $cache = [];
+    if ($owner_id < 1 || in_array($owner_id, array_map('intval', $own_user_ids), true)) {
+        return '';
+    }
+    if (!array_key_exists($owner_id, $cache)) {
+        $cache[$owner_id] = '';
+        try {
+            $conn = get_db_conn();
+            if ($conn && !$conn->connect_error) {
+                $stmt = $conn->prepare('SELECT first_name FROM google_users WHERE id = ? LIMIT 1');
+                if ($stmt) {
+                    $stmt->bind_param('i', $owner_id);
+                    $stmt->execute();
+                    $row = $stmt->get_result()->fetch_assoc();
+                    $stmt->close();
+                    $cache[$owner_id] = trim((string) ($row['first_name'] ?? ''));
+                }
+                $conn->close();
+            }
+        } catch (Throwable $e) {
+            $cache[$owner_id] = '';
+        }
+    }
+    return $cache[$owner_id];
+}
+
+/**
  * One conversation row, same markup as 3wid_list_messages.php (avatar, name, time,
  * last-message preview, unread dot), without the bin. Opens that conversation directly.
  */
@@ -70,12 +103,16 @@ function bc_conversation_row(array $c, string $href, array $photo_ids, array $ow
     $label = !empty($c['visitor']) ? t('chat.visitors') : chat_e($c['name']);
     $preview = $pending_status === 'expired' && ($last['message'] ?? '') === '' ? t_plain('pending.expired_preview') : chat_preview($last['message'] ?? '');
     $show_title = empty($last['mine']) && !chat_title_redundant($last['title'] ?? '', $last['message'] ?? '');
-    $cr_car = (!empty($c['visitor']) || !empty($c['deleted']) || $is_pending || empty($c['wid'])) ? '' : sender_list_badges(db_3wordid_get((int) $c['wid']) ?: null, $own_user_ids);
+    $partner = (!empty($c['visitor']) || !empty($c['deleted']) || $is_pending || empty($c['wid'])) ? null : (db_3wordid_get((int) $c['wid']) ?: null);
+    $cr_car = $partner ? sender_list_badges($partner, $own_user_ids) : '';
+    // the first name of the other plate's owner, when they gave one (helps to remember who it is)
+    $partner_name = $partner ? bc_partner_first_name((int) ($partner['user_id'] ?? 0), $own_user_ids) : '';
+    $cr_person = $partner_name !== '' ? '<span class="cr-person" style="flex:0 100 auto;min-width:3em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;color:#5f6b7a">' . bc_e($partner_name) . '</span>' : '';
     $avatar = (!empty($c['visitor']) || !empty($c['deleted'])) ? chat_visitor_avatar() : chat_avatar_for($c['name'], $c['wid'], $photo_ids);
     $unread = (int) ($c['unread'] ?? 0);
     $out = '<li class="cr-item"><a class="chat-row' . ($unread > 0 ? ' unread' : '') . '" href="' . chat_e($href) . '">'
         . $avatar
-        . '<span class="cr-main"><span class="cr-top"><span class="cr-who"><span class="cr-name">' . $label . '</span>' . $cr_car;
+        . '<span class="cr-main"><span class="cr-top"><span class="cr-who"><span class="cr-name"' . ($cr_person !== '' ? ' style="flex-shrink:0"' : '') . '>' . $label . '</span>' . $cr_person . $cr_car;
     if ($pending_status !== '') {
         $out .= '<span class="cr-status is-' . chat_e($pending_status) . '">' . t('pending.status_' . $pending_status) . '</span>';
     }
