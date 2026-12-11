@@ -450,3 +450,29 @@
 }
 /* Start page: no intro text above the plate, keep a clean gap under the heading */
 .bc-hero h1 { margin-bottom: 26px; }
+
+/* Settings (account.php, gear icon in My chats) */
+.bc-set { padding: 16px 14px 28px; }
+.bc-set > * { max-width: 560px; margin-left: auto; margin-right: auto; }
+.bc-set .bc-card { padding: 18px; margin-bottom: 14px; border-radius: 16px; }
+.bc-set .bc-card h2 { font-size: 16px; margin: 0 0 14px; color: var(--navy, #0f1c3f); }
+.bc-set [hidden] { display: none !important; }
+.bc-set-plate { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.bc-set-plate-one { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.bc-set-plate .bc-plate-shell { flex: 0 0 auto; width: 250px; min-height: 58px; }
+.bc-set-plate .bc-plate-value { font-size: 28px; }
+.bc-set-words { font-size: 22px; font-weight: 700; color: var(--navy, #0f1c3f); }
+.bc-set-car { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #1f6b45; background: #e8f5ee; border-radius: 999px; padding: 3px 11px; }
+.bc-set .bc-input { margin-bottom: 14px; }
+.bc-set .btn { display: inline-flex; align-items: center; justify-content: center; height: 46px; border-radius: 10px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; text-decoration: none; }
+.bc-set .btn-primary { background: var(--navy, #0f1c3f); color: #fff; border: 0; }
+.bc-set-toggle { display: flex; align-items: center; gap: 10px; margin: 2px 0 16px; font-size: 15px; color: var(--navy, #0f1c3f); cursor: pointer; }
+.bc-set-toggle input { width: 18px; height: 18px; margin: 0; flex: 0 0 auto; accent-color: var(--navy, #0f1c3f); }
+.bc-set-sub + .bc-set-sub { margin-top: 18px; padding-top: 16px; border-top: 1px solid #F0EEE8; }
+.bc-set-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.bc-set-sub-plate { font-weight: 700; color: var(--navy, #0f1c3f); }
+.bc-set-date { font-size: 15px; color: var(--navy, #0f1c3f); margin: 0 0 16px; }
+.bc-set-date b { font-weight: 600; }
+.bc-set .bc-lm-pill { font-size: 12.5px; padding: 6px 11px; }
+.bc-set .bc-set-pay { background: #fff; color: var(--navy, #0f1c3f); border: 1.5px solid var(--navy, #0f1c3f); }
+.bc-set .bc-flash { margin-bottom: 14px; }

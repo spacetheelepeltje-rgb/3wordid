@@ -368,7 +368,7 @@ function car_list_badge($row, array $not_for = array()): string
 
 function car_topbar_badge($row, array $not_for = array(), string $for = ''): string
 {
-    if (!car_chat_on($row)) {
+    if (!car_chat_on($row) || car_types_hidden_for_viewer()) {
         return '';
     }
     $summary = car_summary($row);
@@ -386,4 +386,96 @@ function car_topbar_badge($row, array $not_for = array(), string $for = ''): str
     $id = $for !== '' ? ' id="tbCar" data-for="' . chat_e(strtolower((string) preg_replace('/\s+/', ' ', trim($for)))) . '"' : '';
     return '<span class="tb-car"' . $id . ' title="' . $title . '">' . car_icon(14)
         . '<span class="tb-sr">' . $label . ' </span><span class="tb-car-text">' . chat_e($summary) . '</span></span>';
+}
+
+/* ------------------------------------------------------------------------------------------
+ * "Hide car types" (Bumperchat settings, bumperchat/account.php): the logged-in user does not
+ * see the make + colour badges of other cars. Stored in google_users.hide_car_types
+ * (sql/2026-12-11_bumperchat_hide_car_types.sql). Until that column exists the choice is kept
+ * in the session, so nothing breaks before the SQL has run. Default: shown.
+ * ---------------------------------------------------------------------------------------- */
+
+/** Whether $user (a google_users row) hides car types: the column, else the session copy. */
+function car_types_hidden($user): bool
+{
+    if (!is_array($user)) {
+        return false;
+    }
+    if (array_key_exists('hide_car_types', $user)) {
+        return (int) $user['hide_car_types'] === 1;
+    }
+    $uid = (int) ($user['id'] ?? 0);
+    $memo = isset($_SESSION) && is_array($_SESSION) ? ($_SESSION['bc_hide_car_types'] ?? null) : null;
+    return $uid > 0 && is_array($memo) && (int) ($memo['user_id'] ?? 0) === $uid && !empty($memo['on']);
+}
+
+/** Save the choice: always in the session, in google_users.hide_car_types when that column exists. */
+function car_types_hidden_save($conn, int $user_id, bool $on): bool
+{
+    if ($user_id < 1) {
+        return false;
+    }
+    if (isset($_SESSION) && is_array($_SESSION)) {
+        $_SESSION['bc_hide_car_types'] = ['user_id' => $user_id, 'on' => $on];
+    }
+    car_types_hidden_for_viewer(true);
+    if (!$conn) {
+        return false;
+    }
+    try {
+        $stmt = @$conn->prepare('UPDATE google_users SET hide_car_types = ? WHERE id = ?');
+        if (!$stmt) {
+            return false; // column not there yet: the session copy is used
+        }
+        $v = $on ? 1 : 0;
+        $stmt->bind_param('ii', $v, $user_id);
+        $ok = $stmt->execute();
+        $stmt->close();
+        return (bool) $ok;
+    } catch (Throwable $e) {
+        return false;
+    }
+}
+
+/** Whether the logged-in viewer of this page hides car types (looked up once per request). */
+function car_types_hidden_for_viewer(bool $reset = false): bool
+{
+    static $cache = [];
+    if ($reset) {
+        $cache = [];
+        return false;
+    }
+    if (!isset($_SESSION) || !is_array($_SESSION) || !empty($_SESSION['chat_member'])) {
+        return false;
+    }
+    $uid = (int) ($_SESSION['user_id'] ?? 0);
+    if ($uid < 1) {
+        return false;
+    }
+    if (!array_key_exists($uid, $cache)) {
+        $row = ['id' => $uid];
+        if (function_exists('get_db_conn')) {
+            try {
+                $conn = get_db_conn();
+                if ($conn && !$conn->connect_error) {
+                    // SELECT *: works with and without the hide_car_types column
+                    $stmt = $conn->prepare('SELECT * FROM google_users WHERE id = ? LIMIT 1');
+                    if ($stmt) {
+                        $stmt->bind_param('i', $uid);
+                        $stmt->execute();
+                        $found = $stmt->get_result()->fetch_assoc();
+                        $stmt->close();
+                        if (is_array($found)) {
+                            $row = $found;
+                        }
+                    }
+                    $conn->close();
+                }
+            } catch (Throwable $e) {
+                // keep the default: car types shown
+            }
+        }
+        $cache[$uid] = car_types_hidden($row);
+    }
+    return $cache[$uid];
 }
