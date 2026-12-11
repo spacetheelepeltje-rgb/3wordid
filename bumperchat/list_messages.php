@@ -220,7 +220,7 @@ $single = count($rows) === 1 ? (string) $rows[0]['threeword'] : '';
       'name'    => $single !== '' ? bc_e($single) : t('bc.chat_h1'),
       // the name given at sign-up (when there is one) in front of the conversation count, under the plate
       'sub'     => ($single !== '' && account_holder_name($user) !== '' ? bc_e(account_holder_name($user)) . ' · ' : '') . t_n('chat.conversations', $total),
-      'actions' => chat_tb_button('compose.php', 'compose', t_plain('chat.new_message')),
+      'actions' => bumperchat_settings_button() . chat_tb_button('compose.php', 'compose', t_plain('chat.new_message')),
   ));
 ?>
 <div class="chat-app">

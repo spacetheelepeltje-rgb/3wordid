@@ -60,8 +60,8 @@ foreach (['en', 'nl', 'fr', 'es'] as $l) {
     expect("lang $l has bc.signup_name", has(src("lang/$l.php"), "'bc.signup_name' =>"), true);
 }
 
-// --- 3WordID pages untouched
-foreach (['3wid_list.php', '3wid_list_messages.php', 'php/car_chat.php', 'php/account_settings.php'] as $f) {
+// --- 3WordID pages untouched (php/car_chat.php: the "Hide car types" setting lives there, see test_bumperchat_settings.php)
+foreach (['3wid_list.php', '3wid_list_messages.php', 'php/account_settings.php'] as $f) {
     $diff = shell_exec('cd ' . escapeshellarg($root) . ' && git diff --name-only origin/main -- ' . escapeshellarg($f) . ' 2>/dev/null');
     expect("$f unchanged", trim((string) $diff), '');
 }
