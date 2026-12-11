@@ -67,7 +67,7 @@ function bc_conversation_row(array $c, string $href, array $photo_ids, array $ow
     $last = $c['items'][count($c['items']) - 1];
     $is_pending = !empty($c['pending']);
     $pending_status = (string) ($c['pending_status'] ?? '');
-    $label = !empty($c['visitor']) ? t('chat.visitors') : chat_e($c['name']);
+    $label = !empty($c['visitor']) ? t('chat.visitors') : chat_e(bumperchat_plate_label((string) $c['name']));
     $preview = $pending_status === 'expired' && ($last['message'] ?? '') === '' ? t_plain('pending.expired_preview') : chat_preview($last['message'] ?? '');
     $show_title = empty($last['mine']) && !chat_title_redundant($last['title'] ?? '', $last['message'] ?? '');
     $cr_car = (!empty($c['visitor']) || !empty($c['deleted']) || $is_pending || empty($c['wid'])) ? '' : sender_list_badges(db_3wordid_get((int) $c['wid']) ?: null, $own_user_ids);
@@ -180,7 +180,7 @@ $single = count($rows) === 1 ? (string) $rows[0]['threeword'] : '';
       // "Log out" instead of "Back to the homepage", keeping the back chevron
       'back'    => array('logout.php', t_plain('bc.logout'), t_plain('bc.logout')),
       'avatar'  => $single !== '' ? chat_avatar($single) : '',
-      'name'    => $single !== '' ? bc_e($single) : t('bc.chat_h1'),
+      'name'    => $single !== '' ? bc_e(bumperchat_plate_label($single)) : t('bc.chat_h1'),
       'sub'     => t_n('chat.conversations', $total),
       'actions' => chat_tb_button('compose.php', 'compose', t_plain('chat.new_message')),
   ));
@@ -210,7 +210,7 @@ $single = count($rows) === 1 ? (string) $rows[0]['threeword'] : '';
             $pills = ((int) $r['enabled'] !== 1) || ($bill === 'trial' && $days !== null) || ($bill === 'paid' && !empty($r['paid_until'])) || $expired;
             if ($pills || count($rows) > 1): ?>
         <div class="bc-lm-head">
-            <?php if (count($rows) > 1): ?><span class="bc-lm-plate"><?php echo bc_e($r['threeword']); ?></span><?php endif; ?>
+            <?php if (count($rows) > 1): ?><span class="bc-lm-plate"><?php echo bc_e(bumperchat_plate_label((string) $r['threeword'])); ?></span><?php endif; ?>
             <?php if ((int) $r['enabled'] !== 1): ?><span class="bc-lm-pill"><?php echo t('bc.off'); ?></span><?php endif; ?>
             <?php if ($bill === 'trial' && $days !== null): ?><span class="bc-lm-pill is-trial"><?php echo t('bc.trial_days', ['n' => (int) $days]); ?></span><?php endif; ?>
             <?php if ($bill === 'paid' && !empty($r['paid_until'])): ?><span class="bc-lm-pill"><?php echo t('bc.paid_until', ['date' => bc_e(substr((string) $r['paid_until'], 0, 10))]); ?></span><?php endif; ?>

@@ -2339,6 +2339,46 @@ function bumperchat_chat_target(string $input, string $country = ''): array
     ];
 }
 
+/**
+ * Display only: a plate shown as three groups with spaces ("AB 123 CD") gets the dashes of the
+ * plate's country when that country writes its plate with dashes (NL, FR, BE, PT, ...), also
+ * when the country is not known for sure: then the visitor's country (IP / remembered) decides.
+ * Countries that write spaces (IT, DE, ES, ...), British-style plates (AB12 CDE), plates whose
+ * own country is known, plates with a country prefix and letter-only 3WordIDs ("red green blue")
+ * keep their current display.
+ * The three-part key ($target['words']) is never changed.
+ */
+function bumperchat_plate_display_dashes(array $target): string
+{
+    $display = (string) ($target['display'] ?? '');
+    if ($display === '' || (string) ($target['country'] ?? '') !== '' || strpos($display, '-') !== false) {
+        return $display;
+    }
+    $groups = bumperchat_plate_groups($display);
+    if (count($groups) !== 3 || !preg_match('/[0-9]/', $display)
+        || strtolower(implode(' ', $groups)) !== (string) ($target['words'] ?? '')) {
+        return $display; // a country / region prefix is part of the words: leave as it is
+    }
+    if (preg_match('/^[A-Z]{2}$/', $groups[0]) && preg_match('/^[0-9]{2}$/', $groups[1]) && preg_match('/^[A-Z]{3}$/', $groups[2])) {
+        return $display; // British-style plate (AB12 CDE): written with a space
+    }
+    $home = bumperchat_country(bumperchat_remembered_country());
+    if (!$home || !empty($home['regions']) || bumperchat_plate_separator($home) !== '-') {
+        return $display;
+    }
+    return implode('-', $groups);
+}
+
+/** Display label of a stored plate / 3WordID ("vlj 86 p" -> "VLJ-86-P"); unchanged when it is not a plate. */
+function bumperchat_plate_label(string $words): string
+{
+    $t = bumperchat_chat_target($words);
+    if (empty($t['ok']) || (string) $t['display'] === '' || !preg_match('/[0-9]/', $words)) {
+        return $words; // not a plate (e.g. a letter-only 3WordID of someone who wrote to you)
+    }
+    return bumperchat_plate_display_dashes($t);
+}
+
 /** Link to the visitor plate chat for these words. */
 function bumperchat_plate_chat_url(string $words): string
 {
