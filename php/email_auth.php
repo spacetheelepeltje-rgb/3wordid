@@ -114,6 +114,39 @@ function email_auth_register_no_email($conn, string $password): array
     return ['user_id' => 0, 'error' => 'reg.failed'];
 }
 
+/**
+ * Name typed on the Bumperchat "Create account" screen: whitespace collapsed, control characters
+ * removed, at most 50 characters. '' when nothing usable was typed.
+ */
+function email_auth_clean_name(string $raw): string
+{
+    $name = trim((string) preg_replace('/\s+/u', ' ', (string) preg_replace('/[\x00-\x1F\x7F]/u', ' ', $raw)));
+    return trim(mb_substr($name, 0, 50));
+}
+
+/**
+ * Save the name typed at sign-up in google_users.first_name (the same column Google sign-in fills).
+ * Only for a password account that was just created: an empty name changes nothing, and a Google
+ * name is never overwritten (Google accounts do not go through the password form).
+ */
+function email_auth_set_first_name($conn, int $user_id, string $raw): bool
+{
+    $name = email_auth_clean_name($raw);
+    if ($user_id < 1 || $name === '') {
+        return false;
+    }
+    try {
+        $stmt = $conn->prepare("UPDATE google_users SET first_name = ? WHERE id = ? AND auth_provider = 'password'");
+        $stmt->bind_param('si', $name, $user_id);
+        $ok = $stmt->execute();
+        $stmt->close();
+        return (bool) $ok;
+    } catch (Throwable $e) {
+        error_log('email_auth_set_first_name failed');
+        return false;
+    }
+}
+
 /** One password_verify when no hash was found, so timing is similar to a real check. */
 function email_auth_dummy_verify(string $password): void
 {
