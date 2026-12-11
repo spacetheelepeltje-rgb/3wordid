@@ -123,7 +123,6 @@ $ask_js = !$user && !$inactive && !$closed;
       'name'    => bc_e($target['display']),
       // make + colour of a Dutch car (stored at registration), unless it is your own plate
       'badge'   => $claimed ? car_topbar_badge($claimed, $user ? array((int) $user['id']) : array()) : '',
-      'actions' => $user ? chat_tb_button('list_messages.php', 'list', t_plain('bc.my_chats')) : '',
   ));
 ?>
 <div class="chat-app">

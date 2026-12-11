@@ -400,7 +400,7 @@ function chat_back_home($logged_in, $main_url = 'index.php') {
 // "My 3WordIDs" icon on the right of the bar; in Bumperchat context it is "My chats" (bumperchat/list_messages.php)
 function chat_list_button() {
 	if (bumperchat_active()) {
-		return chat_tb_button('bumperchat/list_messages.php', 'list', t_plain('bc.my_chats'));
+		return ''; // Bumperchat: no bullet-list icon in the chat view (back arrow goes to My chats)
 	}
 	return chat_tb_button('3wid_list.php', 'list', t_plain('tb.my_ids'));
 }

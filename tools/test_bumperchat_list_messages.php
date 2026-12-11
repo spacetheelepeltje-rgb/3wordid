@@ -67,7 +67,9 @@ expect('js shows the pending notice for unregistered plates', has($js, 'bc_pendi
 
 // unregistered plate chat shows the notice
 expect('plate chat shows the notice for an unregistered plate', has($plate_chat, "if (!\$claimed)") && has($plate_chat, "t('bc.pending_notice')"), true);
-expect('plate chat list icon points at list_messages.php', has($plate_chat, "chat_tb_button('list_messages.php', 'list'"), true);
+expect('plate chat has no bullet-list icon (back arrow only)', has($plate_chat, "chat_tb_button('list_messages.php', 'list'") || has($plate_chat, 'chat_list_button('), false);
+expect('shared chat view has no bullet-list icon in Bumperchat context', (bool) preg_match('~function chat_list_button\(\) \{\s*if \(bumperchat_active\(\)\) \{\s*return \'\';~', src('php/chat.php')), true);
+expect('3wordID chat pages keep the My 3WordIDs list icon', has(src('php/chat.php'), "return chat_tb_button('3wid_list.php', 'list', t_plain('tb.my_ids'));"), true);
 
 // routing: landing pages and shared helpers
 expect('safe next allows list_messages', bumperchat_safe_next('list_messages.php', 'x'), 'list_messages.php');
