@@ -435,3 +435,9 @@
   .bc-cp-row { gap: 4px; }
   .bc-cp-row .bc-country-btn { padding: 0 8px; }
 }
+
+/* My chats (list_messages.php): the "Log out" link on the left keeps its text on phones */
+@media (max-width: 560px) {
+    .bc-lm .chat-topbar .tb-back { width: auto; padding: 0 12px 0 8px; }
+    .bc-lm .chat-topbar .tb-back-label { display: inline; }
+}
