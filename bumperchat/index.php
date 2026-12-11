@@ -34,7 +34,7 @@ function bc_e($s): string { return htmlspecialchars((string) $s, ENT_QUOTES, 'UT
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <link rel="stylesheet" href="../css/newstyle.css?v=2">
     <link rel="stylesheet" href="../css/home.css?v=2">
-    <link rel="stylesheet" href="../css/bumperchat.css?v=18">
+    <link rel="stylesheet" href="../css/bumperchat.css?v=20">
 </head>
 <body class="bc-body">
     <?php echo bumperchat_header($user); ?>
@@ -43,24 +43,19 @@ function bc_e($s): string { return htmlspecialchars((string) $s, ENT_QUOTES, 'UT
         <section class="hero bc-hero">
             <div class="bc-banner" role="banner"><?php echo bumperchat_car_icon(22); ?><span>Bumperchat.com</span></div>
             <h1><?php echo t('bc.h1'); ?></h1>
-            <p class="subhead"><?php echo t('bc.subhead'); ?></p>
-            <div class="helper-note" id="helperText"><?php echo t('bc.helper'); ?></div>
             <?php if (isset($_GET['sent'])): ?>
             <div class="bc-flash is-ok" id="bcSent" role="status"><?php echo t('bc.anon_sent'); ?></div>
             <?php endif; ?>
 
             <form id="searchform" name="searchform" action="plate_chat.php" method="get">
                 <div class="search-shell">
-                    <div class="lock" id="searchLock" aria-hidden="true">
-                        <svg id="lockIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                            <path id="lockShackle" d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                        </svg>
-                        <svg class="car-ico" id="carIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                            <path d="M5 17H3v-5l2-5h14l2 5v5h-2"></path><path d="M3 12h18"></path><circle cx="7.5" cy="17" r="2"></circle><circle cx="16.5" cy="17" r="2"></circle><path d="M9.5 17h5"></path>
-                        </svg>
-                    </div>
-                    <input id="threewords" name="threewords" type="text" class="search-bar" placeholder="<?php echo t('bc.placeholder'); ?>" autocomplete="off" aria-label="<?php echo t('bc.search_label'); ?>">
+                    <?php // Number-plate look, same plate as claim.php / compose.php (country from IP, else NL)
+                    $plate_country = bumperchat_country($default_country) ?: bumperchat_country('NL');
+                    echo bumperchat_plate_face_html($plate_country, [
+                        'id' => 'threewords',
+                        'name' => 'threewords',
+                        'placeholder' => t_plain('bc.placeholder'),
+                    ]); ?>
                     <button type="submit" id="submitBtn"><?php echo t('bc.lookup'); ?></button>
                     <?php if ($user): ?>
                         <?php $who = bumperchat_home_signed_in_text($user); ?>
