@@ -177,8 +177,8 @@ $single = count($rows) === 1 ? (string) $rows[0]['threeword'] : '';
 <?php
   // No "My chats" icon here: this is My chats. The compose icon starts a new message.
   echo chat_topbar(array(
-      // "Log out" (with the log out icon) instead of "Back to the homepage"
-      'back'    => array('logout.php', t_plain('bc.logout'), t_plain('bc.logout'), 'logout'),
+      // "Log out" instead of "Back to the homepage", keeping the back chevron
+      'back'    => array('logout.php', t_plain('bc.logout'), t_plain('bc.logout')),
       'avatar'  => $single !== '' ? chat_avatar($single) : '',
       'name'    => $single !== '' ? bc_e($single) : t('bc.chat_h1'),
       'sub'     => t_n('chat.conversations', $total),

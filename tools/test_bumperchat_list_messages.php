@@ -91,7 +91,7 @@ $touched = array_filter($changed, function ($f) { return strpos($f, '3wid_') ===
 expect('no 3wid_* page is changed', array_values($touched), []);
 
 // --- follow-up: log out icon in My chats, inline message entry in compose ---
-expect('list: "Log out" link to logout.php replaces "Back to the homepage"', has($list, "array('logout.php', t_plain('bc.logout'), t_plain('bc.logout'), 'logout')") && !has($list, "'back'    => array('index.php'"), true);
+expect('list: "Log out" link to logout.php replaces "Back to the homepage"', has($list, "array('logout.php', t_plain('bc.logout'), t_plain('bc.logout'))") && !has($list, "'back'    => array('index.php'"), true);
 expect('list: no log out icon on the right any more', has($list, "chat_tb_button('logout.php'"), false);
 expect('list keeps the compose icon', has($list, "chat_tb_button('compose.php', 'compose'"), true);
 expect('logout page exists', src('bumperchat/logout.php') !== '', true);
