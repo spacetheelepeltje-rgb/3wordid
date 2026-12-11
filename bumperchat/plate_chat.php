@@ -34,6 +34,7 @@ if (!$target['ok']) {
     exit;
 }
 $words = $target['words'];
+$target['display'] = bumperchat_plate_display_dashes($target); // dashes of the country, also when not typed
 $self = bumperchat_plate_chat_url($words);
 
 $claimed = db_3wordid_get_threeword($words);
