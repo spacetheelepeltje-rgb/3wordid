@@ -3104,6 +3104,11 @@ function db_3wordid_admin_search($q, $page, $page_size) {
 //   define('SMTP_FROM', 'noreply@3wordid.com');
 // Until all five are defined and non-empty, email features stay hidden.
 function email_sending_configured() {
+	// Resend (php/resend_mailer.php) counts as configured mail too.
+	require_once __DIR__ . '/resend_mailer.php';
+	if (resend_mailer_configured()) {
+		return true;
+	}
 	foreach (array('SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASS', 'SMTP_FROM') as $name) {
 		if (!defined($name) || trim((string) constant($name)) === '') {
 			return false;
@@ -3147,6 +3152,12 @@ function send_3wid_list_email($email, $rows) {
 	}
 	$lines[] = t_plain('mail.footer1');
 	$lines[] = t_plain('mail.footer2');
+
+	if (resend_mailer_configured()) {
+		// Send through Resend; plain UTF-8 subject (no MIME encoding needed).
+		$result = resend_mailer_send($email, t_plain('mail.subject'), implode("\n", $lines), array('from_name' => '3WordID'));
+		return !empty($result['ok']);
+	}
 
 	$body = str_replace("\n", "\r\n", implode("\n", $lines));
 	$subject = t_plain('mail.subject');
