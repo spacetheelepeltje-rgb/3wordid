@@ -152,6 +152,35 @@ function plate_trial_used_words(string $threeword): bool
 }
 
 /**
+ * Dutch plate (the plate was entered as NL): store the RDW make and colour on the 3WordID, the
+ * same columns car chat uses, so they show next to the plate for the people who write to it.
+ * RDW found nothing, is down or is too slow (short timeout): nothing is stored. No Dutch-IP rule:
+ * a plate is not turned into an open "car chat", only its make and colour are remembered.
+ */
+function plate_store_car_details(int $wid_id, string $words): void
+{
+    try {
+        if ($wid_id < 1 || !function_exists('car_rdw_lookup') || !car_chat_ready() || !car_plate_pattern($words)) {
+            return;
+        }
+        $state = function_exists('bumperchat_claim_state') ? bumperchat_claim_state() : [];
+        if (strtoupper((string) ($state['country'] ?? '')) !== 'NL' || (string) ($state['words'] ?? '') !== $words) {
+            return;
+        }
+        $plate = car_plate_from_words($words);
+        if ($plate === '') {
+            return;
+        }
+        $rdw = car_rdw_lookup($plate, (int) CAR_PLATE_CHECK_TIMEOUT);
+        if ($rdw['status'] === 'found') {
+            db_car_chat_save($wid_id, true, $plate, $rdw['make'], $rdw['colour']);
+        }
+    } catch (Throwable $e) {
+        error_log('plate_store_car_details failed');
+    }
+}
+
+/**
  * Claim a free plate 3WordID for a Bumperchat user.
  * Returns ['ok' => true, 'wid_id' => int, 'state' => trial|paid|expired|unbilled]
  * or ['ok' => false, 'error' => lang key].
@@ -254,6 +283,9 @@ function bumperchat_claim_plate(array $user, string $words, array $notify = []):
     if (function_exists('db_chat_open_set')) {
         db_chat_open_set($new_id, true);
     }
+    // Dutch plate: look up the make and colour in RDW now and store them with the plate (shown
+    // to the people who write to it, see car_topbar_badge). Never blocks or fails the claim.
+    plate_store_car_details($new_id, $words);
     // A new Bumperchat plate is switched on (enabled = 1), whatever the column default is.
     // enabled = 0 is what shows "This 3WordID is not active at the moment" to visitors.
     try {
