@@ -1132,6 +1132,7 @@ L’URL, la notification et le chat de ces mots seront supprimés. Cette action 
     'bc.signup_password' => 'Saisissez votre mot de passe',
     'bc.signup_password2' => 'Répétez le mot de passe',
     'bc.signup_email' => 'Saisissez votre e-mail',
+    'bc.signup_name' => 'Saisissez votre nom',
     'bc.send_again_anon' => 'Cliquez à nouveau sur Envoyer pour un envoi anonyme',
     'bc.anon_sent' => 'Message envoyé',
     'bc.back_to_chat' => 'Retour au chat',

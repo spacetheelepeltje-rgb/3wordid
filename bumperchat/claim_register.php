@@ -42,6 +42,7 @@ if ($recalc !== $words) {
 $error = '';
 // Email is optional here: only what was typed is shown again after an error (no remembered email).
 $email_value = (string) ($_POST['email'] ?? '');
+$name_value = email_auth_clean_name((string) ($_POST['name'] ?? ''));
 $phone_value = (string) ($_POST['notify_phone'] ?? '');
 $consent_value = !empty($_POST['notify_sms_consent']);
 
@@ -88,6 +89,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$user) {
             $result = email_auth_register($conn, $email_value, $password, $confirm);
         }
         if ($result['user_id'] > 0) {
+            // The optional name goes in first_name (Google accounts keep the name Google gave)
+            email_auth_set_first_name($conn, (int) $result['user_id'], $name_value);
             // Registering a plate switches the account on (privacy consent), so the chat opens at once.
             bumperchat_activate_user($conn, (int) $result['user_id']);
             bumperchat_remember_signup_source($conn, (int) $result['user_id'], 'bumperchat');
@@ -158,6 +161,8 @@ if ($exists && $user) {
             <div class="bc-or bc-signup-or"><span><?php echo t('login.or'); ?></span></div>
             <?php endif; ?>
             <form method="post" action="claim_register.php" id="register" autocomplete="off">
+                <label class="bc-label" for="reg_name"><?php echo t('bc.signup_name'); ?> <span class="bc-optional"><?php echo t('add.optional'); ?></span></label>
+                <input id="reg_name" name="name" class="bc-input" type="text" maxlength="50" autocomplete="given-name" value="<?php echo bc_e($name_value); ?>">
                 <label class="bc-label" for="reg_password"><?php echo t('bc.signup_password'); ?></label>
                 <input id="reg_password" name="password" class="bc-input" type="password" required minlength="<?php echo (int) EMAIL_PW_MIN; ?>" autocomplete="new-password">
                 <label class="bc-label" for="reg_password2"><?php echo t('bc.signup_password2'); ?></label>
