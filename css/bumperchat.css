@@ -441,3 +441,12 @@
     .bc-lm .chat-topbar .tb-back { width: auto; padding: 0 12px 0 8px; }
     .bc-lm .chat-topbar .tb-back-label { display: inline; }
 }
+
+/* Start page: the entry field looks like a number plate (same plate as claim.php / compose.php) */
+.bc-hero .search-shell .bc-plate-shell { flex: 1 1 240px; min-height: 60px; }
+.bc-hero .search-shell .bc-plate-field { font-size: clamp(22px, 3vw, 30px); }
+@media (max-width: 800px) {
+  .bc-hero .search-shell .bc-plate-shell { flex: 1 1 100%; min-height: 64px; }
+}
+/* Start page: no intro text above the plate, keep a clean gap under the heading */
+.bc-hero h1 { margin-bottom: 26px; }
