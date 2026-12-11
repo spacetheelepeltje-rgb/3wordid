@@ -1225,6 +1225,7 @@ The URL, notification, and chat for these words will be removed. This cannot be 
     'bc.signup_password2' => 'Repeat password',
     'bc.signup_email' => 'Enter your email',
     'bc.send_again_anon' => 'Click send again to send anonymously',
+    'bc.anon_sent' => 'Message sent',
     'bc.back_to_chat' => 'Back to the chat',
     'bc.plate_chat_inactive' => 'This plate is not active at the moment.',
 ];

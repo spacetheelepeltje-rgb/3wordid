@@ -1225,6 +1225,7 @@ De URL, mededeling en chat van deze woorden worden verwijderd. Dit kan niet onge
     'bc.signup_password2' => 'Herhaal wachtwoord',
     'bc.signup_email' => 'Voer je e-mailadres in',
     'bc.send_again_anon' => 'Klik nogmaals op versturen om anoniem te versturen',
+    'bc.anon_sent' => 'Bericht verstuurd',
     'bc.back_to_chat' => 'Terug naar de chat',
     'bc.plate_chat_inactive' => 'Dit kenteken is momenteel niet actief.',
 ];

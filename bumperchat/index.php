@@ -45,6 +45,9 @@ function bc_e($s): string { return htmlspecialchars((string) $s, ENT_QUOTES, 'UT
             <h1><?php echo t('bc.h1'); ?></h1>
             <p class="subhead"><?php echo t('bc.subhead'); ?></p>
             <div class="helper-note" id="helperText"><?php echo t('bc.helper'); ?></div>
+            <?php if (isset($_GET['sent'])): ?>
+            <div class="bc-flash is-ok" id="bcSent" role="status"><?php echo t('bc.anon_sent'); ?></div>
+            <?php endif; ?>
 
             <form id="searchform" name="searchform" action="plate_chat.php" method="get">
                 <div class="search-shell">
@@ -71,8 +74,6 @@ function bc_e($s): string { return htmlspecialchars((string) $s, ENT_QUOTES, 'UT
                 </div>
             </form>
             <div class="bc-hero-links">
-                <a class="btn btn-ghost" id="bcClaimLink" href="claim.php"><?php echo t('bc.claim_link'); ?></a>
-                <a class="btn btn-ghost" id="bcSearchLeave" href="<?php echo $user ? 'pending_send.php' : 'login.php?next=' . rawurlencode('pending_send.php'); ?>" data-pending="pending_send.php" data-login="login.php" hidden><?php echo t('pending.leave_message'); ?></a>
                 <a class="bc-textlink" href="#formats"><?php echo t('bc.how_plate'); ?></a>
             </div>
         </section>
@@ -138,7 +139,6 @@ function bc_e($s): string { return htmlspecialchars((string) $s, ENT_QUOTES, 'UT
                 </div>
                 <div class="bc-converter-actions">
                     <a class="btn btn-primary" id="bcUse" href="claim.php" data-claim="claim.php" hidden><?php echo t('bc.use_words'); ?></a>
-                    <a class="btn btn-ghost" id="bcLeaveMsg" href="<?php echo $user ? 'pending_send.php' : 'login.php?next=' . rawurlencode('pending_send.php'); ?>" data-pending="pending_send.php" data-login="login.php" hidden><?php echo t('pending.leave_message'); ?></a>
                     <p class="bc-suggest" id="bcSuggest" hidden></p>
                 </div>
             </div>
