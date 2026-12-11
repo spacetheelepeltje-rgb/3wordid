@@ -108,7 +108,13 @@ function plate_email_hash_for_user(array $user): string
     if (is_string($plain) && $plain !== '') {
         return md5(strtolower(trim($plain)));
     }
-    return (string) ($user['email'] ?? '');
+    $stored = (string) ($user['email'] ?? '');
+    if (preg_match('/^[0-9a-f]{32}$/i', $stored)) {
+        return $stored; // already the md5 of the email address
+    }
+    // No email address (plate + password account, "noemail:" placeholder): a 32-character
+    // hash of the placeholder, so it fits billing_trials.email_hash CHAR(32).
+    return $stored !== '' ? md5($stored) : '';
 }
 
 function plate_trial_used_email(string $email_hash): bool
