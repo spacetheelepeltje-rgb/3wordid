@@ -171,18 +171,18 @@ $single = count($rows) === 1 ? (string) $rows[0]['threeword'] : '';
     <link href="/css/inter.css" rel="stylesheet">
     <?php echo lang_head_tags(); ?>
     <link rel="stylesheet" href="<?php echo chat_asset('../css/chat.css'); ?>">
-    <link rel="stylesheet" href="../css/bumperchat.css?v=18">
+    <link rel="stylesheet" href="../css/bumperchat.css?v=19">
 </head>
 <body class="chat-body bc-lm">
 <?php
   // No "My chats" icon here: this is My chats. The compose icon starts a new message.
   echo chat_topbar(array(
-      'back'    => array('index.php', t_plain('tb.back_home'), t_plain('tb.back_home')),
+      // "Log out" (with the log out icon) instead of "Back to the homepage"
+      'back'    => array('logout.php', t_plain('bc.logout'), t_plain('bc.logout'), 'logout'),
       'avatar'  => $single !== '' ? chat_avatar($single) : '',
       'name'    => $single !== '' ? bc_e($single) : t('bc.chat_h1'),
       'sub'     => t_n('chat.conversations', $total),
-      'actions' => chat_tb_button('compose.php', 'compose', t_plain('chat.new_message'))
-                   . chat_tb_button('logout.php', 'logout', t_plain('bc.logout')),
+      'actions' => chat_tb_button('compose.php', 'compose', t_plain('chat.new_message')),
   ));
 ?>
 <div class="chat-app">
