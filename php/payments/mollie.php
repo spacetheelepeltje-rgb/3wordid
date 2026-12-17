@@ -8,6 +8,9 @@ require_once __DIR__ . '/config.php';
 
 function mollie_api(string $method, string $path, ?array $body = null): array
 {
+    if (isset($GLOBALS['_mollie_api_stub']) && is_callable($GLOBALS['_mollie_api_stub'])) {
+        return ($GLOBALS['_mollie_api_stub'])($method, $path, $body); // tests only, no network
+    }
     $key = payments_mollie_api_key();
     if ($key === '' || $key === 'test_xxxxxxxx') {
         return ['ok' => false, 'error' => 'not_configured', 'status' => 0, 'data' => null];

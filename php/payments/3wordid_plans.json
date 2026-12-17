@@ -1,0 +1,65 @@
+{
+  "_how_to_edit": "3WordID plans shown on 3wid_credit.php. Edit freely: count = how many 3WordIDs the account may have for 1 year after paying; cost = price in euros with a dot (e.g. 18.00); description = the small text under the plan, either one text for all languages (\"description\": \"For small businesses\") or one per language as below (en is used when a language is missing). id must be unique (letters, digits, _ or -) and should not be changed once people have paid for it. Remove a block to stop offering that plan. A plan with a missing or wrong field is skipped. Upload this file again after editing; nothing else needs to change.",
+  "plans": [
+    {
+      "id": "3wid_1",
+      "count": 1,
+      "cost": "10.00",
+      "currency": "EUR",
+      "description": {
+        "en": "Start with one 3WordID",
+        "nl": "Begin met één 3WordID",
+        "fr": "Commencez avec un 3WordID",
+        "es": "Empieza con un 3WordID"
+      }
+    },
+    {
+      "id": "3wid_2",
+      "count": 2,
+      "cost": "18.00",
+      "currency": "EUR",
+      "description": {
+        "en": "For a second link or name",
+        "nl": "Voor een tweede link of naam",
+        "fr": "Pour un deuxième lien ou nom",
+        "es": "Para un segundo enlace o nombre"
+      }
+    },
+    {
+      "id": "3wid_3",
+      "count": 3,
+      "cost": "25.00",
+      "currency": "EUR",
+      "description": {
+        "en": "For a few links or names",
+        "nl": "Voor een paar links of namen",
+        "fr": "Pour quelques liens ou noms",
+        "es": "Para unos cuantos enlaces o nombres"
+      }
+    },
+    {
+      "id": "3wid_10",
+      "count": 10,
+      "cost": "75.00",
+      "currency": "EUR",
+      "description": {
+        "en": "For small businesses",
+        "nl": "Voor kleine bedrijven",
+        "fr": "Pour les petites entreprises",
+        "es": "Para pequeñas empresas"
+      }
+    },
+    {
+      "id": "3wid_20",
+      "count": 20,
+      "cost": "130.00",
+      "currency": "EUR",
+      "description": {
+        "en": "For organisations and resellers",
+        "nl": "Voor organisaties en resellers",
+        "fr": "Pour les organisations et revendeurs",
+        "es": "Para organizaciones y revendedores"
+      }
+    }
+  ]
+}

@@ -177,6 +177,7 @@ $reseller_code = $data["id"] . substr(trim($data["email"]), -5);
                 <button class="btn btn-ghost" type="submit" name="send_list_email" value="1" title="<?php echo t('list.send_email_title'); ?>"><?php echo t('list.send_email'); ?></button>
             </form>
             <?php } ?>
+            <a class="btn btn-ghost btn-buy" href="3wid_credit.php" title="<?php echo t('list.buy_title'); ?>"><?php echo t('list.buy'); ?></a>
         </div>
 
         <section class="panel">

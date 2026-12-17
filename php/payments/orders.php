@@ -51,7 +51,10 @@ function payments_new_order_ref(): string
  */
 function payments_start(string $product_key, int $user_id, array $opts = []): array
 {
-    $product = payments_product($product_key);
+    // A caller may pass the product itself (3WordID plans from php/payments/3wordid_plans.json).
+    $product = isset($opts['product']) && is_array($opts['product'])
+        ? $opts['product']
+        : payments_product($product_key);
     if (!$product) {
         return ['ok' => false, 'error' => 'unknown_product'];
     }
@@ -89,12 +92,13 @@ function payments_start(string $product_key, int $user_id, array $opts = []): ar
     $interval_count = (int) $product['interval_count'];
     $method = $product['method'];
     $status = 'open';
-    $meta = json_encode([
+    $extra_meta = isset($opts['metadata']) && is_array($opts['metadata']) ? $opts['metadata'] : [];
+    $meta = json_encode(array_merge([
         'product' => $product_key,
         'wid_id' => $wid_id,
         'subject' => $subject,
         'user_id' => $user_id,
-    ]);
+    ], $extra_meta));
 
     $reseller_db = null;
     if (function_exists('reseller_payments_column_ready') && reseller_payments_column_ready()) {
@@ -174,13 +178,13 @@ function payments_start(string $product_key, int $user_id, array $opts = []): ar
         'redirectUrl' => $redirectUrl,
         'webhookUrl' => $webhookUrl,
         'method' => $method,
-        'metadata' => [
+        'metadata' => array_merge([
             'order_ref' => $order_ref,
             'product' => $product_key,
             'wid_id' => $wid_id,
             'subject' => $subject,
             'user_id' => $user_id,
-        ],
+        ], $extra_meta),
     ]);
     if (!$created['ok'] || empty($created['data']['id']) || empty($created['data']['_links']['checkout']['href'])) {
         $st = $conn->prepare("UPDATE payments SET status = 'failed' WHERE id = ?");
