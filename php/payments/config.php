@@ -17,6 +17,9 @@ function payments_config_path(): string
 function payments_config(): array
 {
     static $cfg = null;
+    if (isset($GLOBALS['_payments_config_stub']) && is_array($GLOBALS['_payments_config_stub'])) {
+        return $GLOBALS['_payments_config_stub']; // tests only (tools/test_3wordid_plans.php)
+    }
     if ($cfg !== null) {
         return $cfg;
     }
